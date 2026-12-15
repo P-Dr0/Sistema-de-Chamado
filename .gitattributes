@@ -1,0 +1,3 @@
+# Scripts do Maven wrapper com fim de linha fixo
+/mvnw text eol=lf
+*.cmd text eol=crlf

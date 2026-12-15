@@ -8,10 +8,10 @@ Fork pessoal do projeto em grupo da turma C14 (Inatel, Engenharia de Software), 
 - O Pedro costuma executar os comandos Git (branch, commit, push, PR) ele mesmo. **Pergunte antes** de commitar ou dar push, a menos que ele diga o contrário.
 - Seja honesto sobre limites: se não rodou algo (por exemplo `mvn test`), diga que não rodou.
 - Uma branch por melhoria, commits convencionais (`feat:`, `fix:`, `refactor:`, `test:`, `ci:`, `docs:`), PR dentro do fork.
-- Antes de abrir PR: `mvn test` precisa passar.
+- Antes de abrir PR: `./mvnw test` precisa passar.
 
 ## Stack
-Java 21, Spring Boot 4.1.1, Maven, Spring Data JPA, H2 em memória (`jdbc:h2:mem:chamados`, perde os dados ao reiniciar), Thymeleaf, JUnit 5, Mockito, JaCoCo, Jenkins, Docker (build em duas etapas), deploy no Render (`server.port=${PORT:8080}`), BCrypt (`spring-security-crypto`).
+Java 21, Spring Boot 4.1.1, Maven (wrapper `mvnw`), Spring Data JPA, H2 em memória (`jdbc:h2:mem:chamados`, perde os dados ao reiniciar), Thymeleaf, JUnit 5, Mockito, JaCoCo, Jenkins, Docker (build em duas etapas), deploy no Render (`server.port=${PORT:8080}`), BCrypt (`spring-security-crypto`).
 
 ## Arquitetura
 Pacote base `br.inatel.chamados`, em camadas: `controller → service → repository → banco`. O controller trata HTTP e traduz exceções; o service guarda as regras de negócio; o repository é `JpaRepository`.
@@ -39,14 +39,13 @@ No `git log`, "Pedro Maia" é o Pedro Cesar; o Pedro Henrique é "Pedro Henrique
 - Os testes do controller chamam os métodos diretamente, sem HTTP. O HTTP real foi verificado à mão com `curl`.
 - Estilos de injeção: `@InjectMocks` (`ChamadoControllerTest`, `ChamadoVinculosTest`) e construtor manual no `@BeforeEach` (`ChamadoConsultaServiceTest`).
 - Estado na entrega: 102 testes passando. Após o PR #1: 108 testes (`UsuarioJsonTest`, `AdministradorInicializadorTest`).
-- `mvn test` local roda com JDK 25 e mostra avisos do JaCoCo ("Unsupported class file major version") em classes geradas pelo Mockito; não falha o build.
+- `./mvnw test` local roda com JDK mais novo que o 21 (25 e 27 já usados) e mostra avisos do JaCoCo ("Unsupported class file major version") em classes geradas pelo Mockito; não falha o build.
 
 ## Pipeline atual (Jenkinsfile, agente Windows, `bat`)
 Validate → Build (`mvn -B clean -DskipTests package` + checagem do JAR `target\sistema-chamados-manutencao-0.0.1-SNAPSHOT.jar`) → Tests and Coverage (`mvn -B test`, `mvn -B jacoco:report`) → Package (parcialmente redundante com o Build) → Deploy Externo (deploy hook do Render na credencial `render-deploy-hook`).
 `post always`: `junit` e `recordCoverage` (JaCoCo). Não há `archiveArtifacts` nem bloco `triggers`. O deploy do Render constrói pelo próprio Dockerfile; o JAR do pipeline não vai para produção.
 
 ## Pontos fracos conhecidos
-- Sem `mvnw`.
 - US03 e US05 só têm service e testes, sem endpoints.
 - Controle de acesso só em `/usuarios`.
 - Não há testes de integração com HTTP real.
@@ -58,8 +57,8 @@ Validate → Build (`mvn -B clean -DskipTests package` + checagem do JAR `target
 
 ## Roadmap de melhorias (começa nas férias)
 1. ✅ **Segurança rápida (PR #1, mergeado):** `@JsonIgnore` na senha do `Usuario` (com teste garantindo que o JSON não contém `senha`), desligar o console H2 fora do dev, remover a senha padrão do admin em produção (definir `ADMIN_PASSWORD` no Render).
-2. 🚧 **README honesto (em andamento):** Gestão Ágil sem Scrum fictício, crédito ao grupo, como rodar, corrigir contagem de testes, tecnologias e estrutura de pastas, links do fork. Mover o material da NP2 (refactorings, uso de IA) para `docs/NP2.md`.
-3. **Maven wrapper (`mvnw`)**, antes da CI, para a pipeline usar `./mvnw`.
+2. ✅ **README honesto (PR #2, mergeado):** Gestão Ágil sem Scrum fictício, crédito ao grupo, como rodar, corrigir contagem de testes, tecnologias e estrutura de pastas, links do fork. Mover o material da NP2 (refactorings, uso de IA) para `docs/NP2.md`.
+3. 🚧 **Maven wrapper (`mvnw`, em andamento)**: wrapper 3.3.4, tipo `only-script` (sem JAR no repositório), Maven 3.9.16; `.gitattributes` fixa LF no `mvnw` e CRLF no `.cmd`. Dockerfile e Jenkinsfile continuam usando `mvn` (Docker não está instalado na máquina do Pedro para testar).
 4. **Migrar o pipeline para GitHub Actions**, mantendo o deploy no Render (hook como secret `RENDER_DEPLOY_HOOK`, serviço do Render do próprio Pedro). Rascunho: `setup-java` Temurin 21 com cache Maven; Validate, test e `jacoco:report`, package, `test -f` no JAR, `upload-artifact` de relatórios e JAR; job `deploy` com `needs` e condição de push na `main`. Desligar o auto-deploy do Render para não haver deploy duplo. **Pré-requisito:** o Pedro ainda não tem serviço próprio no Render (dezembro de 2026); criá-lo (Docker, plano gratuito, variável `ADMIN_PASSWORD`) antes deste item. A limpeza do Jenkinsfile (unir Build e Package, `archiveArtifacts`) foi descartada: remover o Jenkins ou mantê-lo só como registro da NP2.
 5. **Testes de integração** com `MockMvc` ou `@SpringBootTest`, antes de mexer em endpoints, acesso e frontend. Incluir o teste de `ChamadoConsultaService.listarTodos`.
 6. **Controle de acesso além de `/usuarios`:** decidir primeiro entre Spring Security completo e estender o `ControleAcessoInterceptor`, porque a escolha afeta os itens 5 e 7.
