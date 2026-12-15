@@ -111,7 +111,12 @@ curl -X POST http://localhost:8080/chamados \
 ./mvnw test
 ```
 
-São **108 testes unitários** (JUnit 5 e Mockito); os controllers são testados chamando os métodos diretamente, sem HTTP. Ainda não há testes de integração.
+São **135 testes**:
+
+- **unitários** (JUnit 5 e Mockito), que testam services, models e controllers isoladamente;
+- **de integração** (`src/test/java/.../integracao`), que sobem a aplicação com `@SpringBootTest` e fazem requisições HTTP simuladas com `MockMvc` contra o H2 em memória. Eles cobrem a API de chamados, locais e equipamentos, o login, o controle de acesso de `/usuarios` e a renderização do dashboard. Cada teste roda em uma transação desfeita ao final.
+
+Cobertura atual: cerca de 91% das linhas e 75% dos branches.
 
 O relatório de cobertura do JaCoCo fica em `target/site/jacoco/index.html` depois de:
 
@@ -169,15 +174,14 @@ O backlog foi organizado no Jira em User Stories com critérios de aceite, uma p
 - Dados em memória (H2), perdidos a cada reinício.
 - Controle de acesso apenas nas rotas de `/usuarios`; a API de chamados, locais e equipamentos é aberta.
 - Atendimento técnico e histórico ainda sem endpoints.
-- Sem testes de integração.
+- As regras de locais e equipamentos descritas na US04 (nome obrigatório, nome sem duplicidade, local existente) ainda não estão implementadas.
 - O JSON dos chamados devolve as entidades JPA diretamente (sem DTOs).
 
 ---
 
 ## Próximos passos
 
-1. Testes de integração com `MockMvc`.
-2. Controle de acesso em toda a aplicação.
-3. Endpoints de atendimento técnico e histórico, com DTOs.
-4. Melhorias de UI/UX no dashboard.
-5. Banco persistente (PostgreSQL) com migrações.
+1. Controle de acesso em toda a aplicação.
+2. Endpoints de atendimento técnico e histórico, com DTOs.
+3. Melhorias de UI/UX no dashboard.
+4. Banco persistente (PostgreSQL) com migrações.
