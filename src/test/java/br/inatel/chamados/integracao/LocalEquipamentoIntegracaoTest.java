@@ -7,6 +7,7 @@ import org.springframework.http.MediaType;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -24,15 +25,15 @@ class LocalEquipamentoIntegracaoTest extends IntegracaoTest {
     }
 
     @Test
-    void deveCadastrarEListarLocais() throws Exception {
+    void deveCadastrarEListarLocaisEmOrdemAlfabetica() throws Exception {
         criarLocal("Sala 101");
         criarLocal("Laboratório 3");
 
         mockMvc.perform(get("/locais"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].nome").value("Sala 101"))
-                .andExpect(jsonPath("$[1].nome").value("Laboratório 3"));
+                .andExpect(jsonPath("$[0].nome").value("Laboratório 3"))
+                .andExpect(jsonPath("$[1].nome").value("Sala 101"));
     }
 
     @Test
@@ -64,6 +65,84 @@ class LocalEquipamentoIntegracaoTest extends IntegracaoTest {
                 .andExpect(jsonPath("$.length()").value(0));
         mockMvc.perform(get("/equipamentos"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    private void postarLocalInvalido(String json, String mensagem) throws Exception {
+        mockMvc.perform(post("/locais")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(mensagem));
+    }
+
+    private void postarEquipamentoInvalido(String json, String mensagem) throws Exception {
+        mockMvc.perform(post("/equipamentos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(mensagem));
+    }
+
+    @Test
+    void deveRecusarLocalSemNome() throws Exception {
+        postarLocalInvalido("{}", "Nome do local é obrigatório.");
+        postarLocalInvalido("{\"nome\": \"   \"}", "Nome do local é obrigatório.");
+
+        mockMvc.perform(get("/locais"))
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void deveRecusarLocalComNomeRepetido() throws Exception {
+        criarLocal("Sala 101");
+
+        postarLocalInvalido("{\"nome\": \"Sala 101\"}", "Já existe um local com o nome \"Sala 101\".");
+        postarLocalInvalido("{\"nome\": \"  sala 101 \"}", "Já existe um local com o nome \"sala 101\".");
+
+        mockMvc.perform(get("/locais"))
+                .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void respostaDoEquipamentoDeveTrazerOLocalCompleto() throws Exception {
+        long localId = criarLocal("Sala 101");
+
+        mockMvc.perform(post("/equipamentos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"nome": "Projetor", "numeroSerie": "SN123", "local": {"id": %d}}
+                                """.formatted(localId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.local.nome").value("Sala 101"));
+    }
+
+    @Test
+    void deveRecusarEquipamentoComLocalInexistente() throws Exception {
+        postarEquipamentoInvalido("""
+                {"nome": "Projetor", "numeroSerie": "SN123", "local": {"id": 9999}}
+                """, "Local não encontrado com id: 9999");
+    }
+
+    @Test
+    void deveRecusarEquipamentoSemLocal() throws Exception {
+        postarEquipamentoInvalido("""
+                {"nome": "Projetor", "numeroSerie": "SN123"}
+                """, "Local do equipamento é obrigatório.");
+    }
+
+    @Test
+    void deveRecusarEquipamentoSemNomeOuNumeroDeSerie() throws Exception {
+        long localId = criarLocal("Sala 101");
+
+        postarEquipamentoInvalido("""
+                {"numeroSerie": "SN123", "local": {"id": %d}}
+                """.formatted(localId), "Nome do equipamento é obrigatório.");
+        postarEquipamentoInvalido("""
+                {"nome": "Projetor", "numeroSerie": " ", "local": {"id": %d}}
+                """.formatted(localId), "Número de série do equipamento é obrigatório.");
+
+        mockMvc.perform(get("/equipamentos"))
                 .andExpect(jsonPath("$.length()").value(0));
     }
 }
