@@ -38,33 +38,29 @@ No `git log`, "Pedro Maia" é o Pedro Cesar; o Pedro Henrique é "Pedro Henrique
 - Unitários com `@ExtendWith(MockitoExtension.class)`, `@Mock` e stubs com `when(...)`.
 - Os testes do controller chamam os métodos diretamente, sem HTTP. O HTTP real foi verificado à mão com `curl`.
 - Estilos de injeção: `@InjectMocks` (`ChamadoControllerTest`, `ChamadoVinculosTest`) e construtor manual no `@BeforeEach` (`ChamadoConsultaServiceTest`).
-- Estado na entrega: 102 testes passando, `BUILD SUCCESS` validado localmente.
+- Estado na entrega: 102 testes passando. Após o PR #1: 108 testes (`UsuarioJsonTest`, `AdministradorInicializadorTest`).
+- `mvn test` local roda com JDK 25 e mostra avisos do JaCoCo ("Unsupported class file major version") em classes geradas pelo Mockito; não falha o build.
 
 ## Pipeline atual (Jenkinsfile, agente Windows, `bat`)
 Validate → Build (`mvn -B clean -DskipTests package` + checagem do JAR `target\sistema-chamados-manutencao-0.0.1-SNAPSHOT.jar`) → Tests and Coverage (`mvn -B test`, `mvn -B jacoco:report`) → Package (parcialmente redundante com o Build) → Deploy Externo (deploy hook do Render na credencial `render-deploy-hook`).
 `post always`: `junit` e `recordCoverage` (JaCoCo). Não há `archiveArtifacts` nem bloco `triggers`. O deploy do Render constrói pelo próprio Dockerfile; o JAR do pipeline não vai para produção.
 
 ## Pontos fracos conhecidos
-- README "Gestão Ágil" afirma Scrum, mas não houve sprints nem reuniões; precisa de texto honesto.
 - Sem `mvnw`.
-- JSON do chamado pode expor o hash da senha do `Usuario` dentro de `solicitante`.
 - US03 e US05 só têm service e testes, sem endpoints.
 - Controle de acesso só em `/usuarios`.
 - Não há testes de integração com HTTP real.
 - Não há teste unitário de `ChamadoConsultaService.listarTodos`.
 - H2 em memória; o plano gratuito do Render também dorme (cold start).
 - Dashboard sem links para login e usuários.
-- `spring.h2.console.enabled=true` também em produção (usuário `sa` sem senha); não verificado se `/h2-console` responde no Render com Spring Boot 4.
-- Senha padrão do admin (`Admin@123`) publicada no README e usada como fallback no `application.properties`.
-- README desatualizado: diz 102 e 101 testes, lista PostgreSQL sem usar, "Organização do Projeto" só mostra `dashboard.html`, links apontam para o repositório, Jira e Render do grupo.
 - `dashboard.html` tem cerca de 2600 linhas com CSS e JS embutidos.
 - Bean Validation (`@Valid`) só é usado no `Usuario`; o tratamento de exceções está dentro de cada controller.
 
 ## Roadmap de melhorias (começa nas férias)
-1. **Segurança rápida (1 PR pequeno):** `@JsonIgnore` na senha do `Usuario` (com teste garantindo que o JSON não contém `senha`), desligar o console H2 fora do dev, remover a senha padrão do admin em produção (definir `ADMIN_PASSWORD` no Render).
-2. **README honesto:** Gestão Ágil sem Scrum fictício, crédito ao grupo, como rodar, corrigir contagem de testes, tecnologias e estrutura de pastas, links do fork. Mover o material da NP2 (refactorings, uso de IA) para `docs/NP2.md`.
+1. ✅ **Segurança rápida (PR #1, mergeado):** `@JsonIgnore` na senha do `Usuario` (com teste garantindo que o JSON não contém `senha`), desligar o console H2 fora do dev, remover a senha padrão do admin em produção (definir `ADMIN_PASSWORD` no Render).
+2. 🚧 **README honesto (em andamento):** Gestão Ágil sem Scrum fictício, crédito ao grupo, como rodar, corrigir contagem de testes, tecnologias e estrutura de pastas, links do fork. Mover o material da NP2 (refactorings, uso de IA) para `docs/NP2.md`.
 3. **Maven wrapper (`mvnw`)**, antes da CI, para a pipeline usar `./mvnw`.
-4. **Migrar o pipeline para GitHub Actions**, mantendo o deploy no Render (hook como secret `RENDER_DEPLOY_HOOK`, serviço do Render do próprio Pedro). Rascunho: `setup-java` Temurin 21 com cache Maven; Validate, test e `jacoco:report`, package, `test -f` no JAR, `upload-artifact` de relatórios e JAR; job `deploy` com `needs` e condição de push na `main`. Desligar o auto-deploy do Render para não haver deploy duplo. A limpeza do Jenkinsfile (unir Build e Package, `archiveArtifacts`) foi descartada: remover o Jenkins ou mantê-lo só como registro da NP2.
+4. **Migrar o pipeline para GitHub Actions**, mantendo o deploy no Render (hook como secret `RENDER_DEPLOY_HOOK`, serviço do Render do próprio Pedro). Rascunho: `setup-java` Temurin 21 com cache Maven; Validate, test e `jacoco:report`, package, `test -f` no JAR, `upload-artifact` de relatórios e JAR; job `deploy` com `needs` e condição de push na `main`. Desligar o auto-deploy do Render para não haver deploy duplo. **Pré-requisito:** o Pedro ainda não tem serviço próprio no Render (dezembro de 2026); criá-lo (Docker, plano gratuito, variável `ADMIN_PASSWORD`) antes deste item. A limpeza do Jenkinsfile (unir Build e Package, `archiveArtifacts`) foi descartada: remover o Jenkins ou mantê-lo só como registro da NP2.
 5. **Testes de integração** com `MockMvc` ou `@SpringBootTest`, antes de mexer em endpoints, acesso e frontend. Incluir o teste de `ChamadoConsultaService.listarTodos`.
 6. **Controle de acesso além de `/usuarios`:** decidir primeiro entre Spring Security completo e estender o `ControleAcessoInterceptor`, porque a escolha afeta os itens 5 e 7.
 7. **Endpoints de status, técnico e histórico (US03 e US05)**, com DTOs e um `@RestControllerAdvice` centralizando o tratamento de exceções. "Meus chamados" depende de saber quem está logado (item 6).
