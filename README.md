@@ -1277,15 +1277,22 @@ As sugestões fornecidas pela IA foram utilizadas exclusivamente como apoio de r
 
 # Acesso para Testes
 
-Para facilitar os testes no sistema, pode ser utilizada a conta de administrador abaixo.
+Ao iniciar, a aplicação cria uma conta de administrador caso ela ainda não exista. Somente administradores podem cadastrar usuários.
 
-Somente administradores podem cadastrar usuários.
+| Variável de ambiente | Padrão | Descrição |
+|---|---|---|
+| `ADMIN_EMAIL` | `admin@chamados.com` | E-mail do administrador inicial |
+| `ADMIN_PASSWORD` | *(nenhum)* | Senha do administrador inicial |
+| `ADMIN_NAME` | `Administrador` | Nome do administrador inicial |
+| `H2_CONSOLE_ENABLED` | `false` | Habilita o console do H2 (use só localmente) |
 
-| Campo | Credencial |
-|---|---|
-| **E-mail** | `admin@chamados.com` |
-| **Senha** | `Admin@123` |
-| **Perfil** | Administrador |
+Se `ADMIN_PASSWORD` não for definida, uma senha aleatória é gerada e exibida no log de inicialização. Nenhuma senha fica publicada no repositório.
+
+Para rodar localmente com uma senha conhecida:
+
+```bash
+ADMIN_PASSWORD='sua-senha' mvn spring-boot:run
+```
 
 ### Links de acesso
 
