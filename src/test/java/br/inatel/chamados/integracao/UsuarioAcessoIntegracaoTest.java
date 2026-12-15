@@ -4,44 +4,46 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpSession;
 
 import static org.hamcrest.Matchers.containsString;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 class UsuarioAcessoIntegracaoTest extends IntegracaoTest {
 
+    private static final String VISITANTE_EMAIL = "visitante@chamados.com";
+    private static final String VISITANTE_SENHA = "visitante";
+
     private MockHttpSession login(String email, String senha) throws Exception {
-        return (MockHttpSession) mockMvc.perform(post("/usuarios/login")
-                        .param("email", email)
-                        .param("senha", senha))
-                .andExpect(status().is3xxRedirection())
+        return (MockHttpSession) mockMvc.perform(formLogin("/usuarios/login")
+                        .userParameter("email")
+                        .passwordParam("senha")
+                        .user(email)
+                        .password(senha))
+                .andExpect(authenticated())
                 .andExpect(redirectedUrl("/dashboard"))
                 .andReturn().getRequest().getSession();
     }
 
-    private MockHttpSession sessaoComPerfil(String perfil) {
-        MockHttpSession sessao = new MockHttpSession();
-        sessao.setAttribute("usuarioId", 999L);
-        sessao.setAttribute("usuarioNome", "Teste");
-        sessao.setAttribute("usuarioPerfil", perfil);
-        return sessao;
-    }
-
     @Test
-    void telaDeLoginDeveSerPublica() throws Exception {
+    void telaDeLoginDeveSerPublicaETrazerOBotaoDeVisitante() throws Exception {
         mockMvc.perform(get("/usuarios/login"))
                 .andExpect(status().isOk())
-                .andExpect(view().name("login"));
+                .andExpect(view().name("login"))
+                .andExpect(content().string(containsString("Entrar como visitante")))
+                .andExpect(content().string(containsString("value=\"" + VISITANTE_EMAIL + "\"")));
     }
 
     @Test
-    void semLoginDeveRedirecionarParaATelaDeLogin() throws Exception {
+    void semLoginAsPaginasDeUsuariosRedirecionamParaOLogin() throws Exception {
         mockMvc.perform(get("/usuarios"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/usuarios/login"));
@@ -51,9 +53,11 @@ class UsuarioAcessoIntegracaoTest extends IntegracaoTest {
 
     @Test
     void administradorCriadoNaInicializacaoDeveConseguirEntrarEListarUsuarios() throws Exception {
-        MockHttpSession sessao = login(ADMIN_EMAIL, ADMIN_SENHA);
+        mockMvc.perform(formLogin("/usuarios/login").userParameter("email").passwordParam("senha")
+                        .user(ADMIN_EMAIL).password(ADMIN_SENHA))
+                .andExpect(authenticated().withUsername(ADMIN_EMAIL).withRoles("ADMIN"));
 
-        assertTrue("ADMIN".equals(sessao.getAttribute("usuarioPerfil")));
+        MockHttpSession sessao = login(ADMIN_EMAIL, ADMIN_SENHA);
         mockMvc.perform(get("/usuarios").session(sessao))
                 .andExpect(status().isOk())
                 .andExpect(view().name("usuarios"))
@@ -61,25 +65,72 @@ class UsuarioAcessoIntegracaoTest extends IntegracaoTest {
     }
 
     @Test
-    void loginComSenhaErradaDeveMostrarErro() throws Exception {
+    void emailDoLoginNaoDiferenciaMaiusculas() throws Exception {
+        login("  Admin@Teste.com ", ADMIN_SENHA);
+    }
+
+    @Test
+    void loginComSenhaErradaDeveVoltarParaATelaComErro() throws Exception {
+        mockMvc.perform(formLogin("/usuarios/login").userParameter("email").passwordParam("senha")
+                        .user(ADMIN_EMAIL).password("senha-errada"))
+                .andExpect(unauthenticated())
+                .andExpect(redirectedUrl("/usuarios/login?erro"));
+
+        mockMvc.perform(get("/usuarios/login").param("erro", ""))
+                .andExpect(model().attribute("erro", "E-mail ou senha inválidos."));
+    }
+
+    @Test
+    void loginSemTokenCsrfDeveSerRecusado() throws Exception {
         mockMvc.perform(post("/usuarios/login")
                         .param("email", ADMIN_EMAIL)
-                        .param("senha", "senha-errada"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("login"))
-                .andExpect(model().attribute("erro", "E-mail ou senha inválidos."))
-                .andExpect(request().sessionAttributeDoesNotExist("usuarioId"));
+                        .param("senha", ADMIN_SENHA))
+                .andExpect(status().isForbidden())
+                .andExpect(unauthenticated());
+    }
+
+    @Test
+    void loginDeveTrocarOIdDaSessao() throws Exception {
+        MockHttpSession sessaoAnterior = new MockHttpSession();
+        String idAnterior = sessaoAnterior.getId();
+
+        MockHttpSession sessaoNova = (MockHttpSession) mockMvc.perform(post("/usuarios/login")
+                        .session(sessaoAnterior)
+                        .with(csrf())
+                        .param("email", ADMIN_EMAIL)
+                        .param("senha", ADMIN_SENHA))
+                .andExpect(authenticated())
+                .andReturn().getRequest().getSession();
+
+        assertNotEquals(idAnterior, sessaoNova.getId());
+    }
+
+    @Test
+    void visitanteEntraComPerfilSolicitanteEPodeAbrirChamado() throws Exception {
+        mockMvc.perform(formLogin("/usuarios/login").userParameter("email").passwordParam("senha")
+                        .user(VISITANTE_EMAIL).password(VISITANTE_SENHA))
+                .andExpect(authenticated().withRoles("SOLICITANTE"));
+
+        MockHttpSession visitante = login(VISITANTE_EMAIL, VISITANTE_SENHA);
+        mockMvc.perform(post("/chamados").session(visitante).with(csrf())
+                        .contentType("application/json")
+                        .content("""
+                                {"titulo": "Teste do visitante", "descricao": "Funciona", "prioridade": "BAIXA"}
+                                """))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get("/usuarios").session(visitante))
+                .andExpect(status().isForbidden());
     }
 
     @Test
     void solicitanteETecnicoNaoPodemListarNemCadastrarUsuarios() throws Exception {
-        for (String perfil : new String[]{"SOLICITANTE", "TECNICO"}) {
-            MockHttpSession sessao = sessaoComPerfil(perfil);
-            mockMvc.perform(get("/usuarios").session(sessao))
+        for (var perfil : new org.springframework.test.web.servlet.request.RequestPostProcessor[]{
+                comoSolicitante(), comoTecnico()}) {
+            mockMvc.perform(get("/usuarios").with(perfil))
                     .andExpect(status().isForbidden());
-            mockMvc.perform(get("/usuarios/novo").session(sessao))
+            mockMvc.perform(get("/usuarios/novo").with(perfil))
                     .andExpect(status().isForbidden());
-            mockMvc.perform(post("/usuarios").session(sessao)
+            mockMvc.perform(post("/usuarios").with(perfil).with(csrf())
                             .param("nome", "Invasor")
                             .param("email", "invasor@teste.com")
                             .param("senha", "123456")
@@ -92,23 +143,22 @@ class UsuarioAcessoIntegracaoTest extends IntegracaoTest {
     void administradorDeveCadastrarUsuarioQueConsegueEntrar() throws Exception {
         MockHttpSession admin = login(ADMIN_EMAIL, ADMIN_SENHA);
 
-        mockMvc.perform(post("/usuarios").session(admin)
+        mockMvc.perform(post("/usuarios").session(admin).with(csrf())
                         .param("nome", "Técnico Novo")
-                        .param("email", "Tecnico@Teste.com")
+                        .param("email", "Tecnico.Novo@Teste.com")
                         .param("senha", "senha123")
                         .param("perfil", "TECNICO"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/usuarios"));
 
-        MockHttpSession tecnico = login("tecnico@teste.com", "senha123");
-        assertTrue("TECNICO".equals(tecnico.getAttribute("usuarioPerfil")));
+        mockMvc.perform(formLogin("/usuarios/login").userParameter("email").passwordParam("senha")
+                        .user("tecnico.novo@teste.com").password("senha123"))
+                .andExpect(authenticated().withRoles("TECNICO"));
     }
 
     @Test
     void cadastroComEmailDuplicadoDeveVoltarAoFormularioComErro() throws Exception {
-        MockHttpSession admin = login(ADMIN_EMAIL, ADMIN_SENHA);
-
-        mockMvc.perform(post("/usuarios").session(admin)
+        mockMvc.perform(post("/usuarios").with(comoAdmin()).with(csrf())
                         .param("nome", "Outro Admin")
                         .param("email", ADMIN_EMAIL)
                         .param("senha", "senha123")
@@ -122,9 +172,11 @@ class UsuarioAcessoIntegracaoTest extends IntegracaoTest {
     void logoutDeveEncerrarASessao() throws Exception {
         MockHttpSession sessao = login(ADMIN_EMAIL, ADMIN_SENHA);
 
-        mockMvc.perform(post("/usuarios/logout").session(sessao))
-                .andExpect(redirectedUrl("/usuarios/login"));
+        mockMvc.perform(post("/usuarios/logout").session(sessao).with(csrf()))
+                .andExpect(redirectedUrl("/usuarios/login?saiu"))
+                .andExpect(unauthenticated());
 
-        assertTrue(sessao.isInvalid());
+        mockMvc.perform(get("/usuarios/login").param("saiu", ""))
+                .andExpect(model().attribute("mensagem", "Você saiu do sistema."));
     }
 }

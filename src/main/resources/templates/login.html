@@ -25,6 +25,18 @@
             <button class="button" type="submit">Entrar</button>
         </form>
 
+        <div class="visitor-box" th:if="${demo}">
+            <p>Só quer conhecer o sistema? Entre com a conta de demonstração (perfil solicitante): ela pode abrir chamados, mas não administra nada.</p>
+            <form th:action="@{/usuarios/login}" method="post">
+                <input type="hidden" name="email" th:value="${demo.email}">
+                <input type="hidden" name="senha" th:value="${demo.senha}">
+                <button class="button button-secondary" type="submit">Entrar como visitante</button>
+            </form>
+        </div>
+
+        <p class="form-footer">
+            <a th:href="@{/dashboard}">Ver o painel sem entrar</a>
+        </p>
         <p class="form-footer">O cadastro de usuários é realizado pelo administrador após o login.</p>
     </section>
 </main>
