@@ -90,9 +90,9 @@ docker run -p 8080:8080 -e ADMIN_PASSWORD='sua-senha' sistema-chamados
 | `POST` | `/chamados` | Abre um chamado (`201`). Título, descrição e prioridade (`BAIXA`, `MEDIA`, `ALTA`) são obrigatórios |
 | `GET` | `/chamados` | Lista os chamados |
 | `GET` | `/chamados/{id}` | Consulta um chamado (`404` se não existir) |
-| `POST` | `/locais` | Cadastra um local |
-| `GET` | `/locais` | Lista os locais |
-| `POST` | `/equipamentos` | Cadastra um equipamento vinculado a um local |
+| `POST` | `/locais` | Cadastra um local. Nome obrigatório e único (sem diferenciar maiúsculas); `400` com a mensagem do erro |
+| `GET` | `/locais` | Lista os locais em ordem alfabética |
+| `POST` | `/equipamentos` | Cadastra um equipamento. Nome, número de série e um local existente são obrigatórios; `400` com a mensagem do erro |
 | `GET` | `/equipamentos` | Lista os equipamentos |
 
 Exemplo de abertura de chamado. Os vínculos com solicitante, local e equipamento são opcionais e usam o ID de registros existentes; um ID inexistente retorna `400`.
@@ -111,12 +111,12 @@ curl -X POST http://localhost:8080/chamados \
 ./mvnw test
 ```
 
-São **135 testes**:
+São **155 testes**:
 
 - **unitários** (JUnit 5 e Mockito), que testam services, models e controllers isoladamente;
 - **de integração** (`src/test/java/.../integracao`), que sobem a aplicação com `@SpringBootTest` e fazem requisições HTTP simuladas com `MockMvc` contra o H2 em memória. Eles cobrem a API de chamados, locais e equipamentos, o login, o controle de acesso de `/usuarios` e a renderização do dashboard. Cada teste roda em uma transação desfeita ao final.
 
-Cobertura atual: cerca de 91% das linhas e 75% dos branches.
+Cobertura atual: cerca de 92% das linhas e 79% dos branches.
 
 O relatório de cobertura do JaCoCo fica em `target/site/jacoco/index.html` depois de:
 
@@ -174,7 +174,6 @@ O backlog foi organizado no Jira em User Stories com critérios de aceite, uma p
 - Dados em memória (H2), perdidos a cada reinício.
 - Controle de acesso apenas nas rotas de `/usuarios`; a API de chamados, locais e equipamentos é aberta.
 - Atendimento técnico e histórico ainda sem endpoints.
-- As regras de locais e equipamentos descritas na US04 (nome obrigatório, nome sem duplicidade, local existente) ainda não estão implementadas.
 - O JSON dos chamados devolve as entidades JPA diretamente (sem DTOs).
 
 ---

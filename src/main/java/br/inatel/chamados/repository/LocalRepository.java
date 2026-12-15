@@ -6,4 +6,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface LocalRepository extends JpaRepository<Local, Long> {
+
+    boolean existsByNomeIgnoreCase(String nome);
 }
