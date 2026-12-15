@@ -1,8 +1,12 @@
 # Sistema de Chamados de Manutenção
 
+[![CI](https://github.com/P-Dr0/Sistema-de-Chamado/actions/workflows/ci.yml/badge.svg)](https://github.com/P-Dr0/Sistema-de-Chamado/actions/workflows/ci.yml)
+
 Aplicação web para registrar e acompanhar chamados de manutenção: usuários com perfis, locais, equipamentos, abertura e consulta de chamados, e um dashboard com indicadores.
 
 Este repositório é um **fork pessoal** de Pedro Henrique dos Santos Araujo, criado para continuar evoluindo o projeto depois da entrega. O sistema foi desenvolvido em grupo na disciplina **C14 – Engenharia de Software** do INATEL; o repositório original é [C14-Inatel-2026-2/Sistema-de-Chamado](https://github.com/C14-Inatel-2026-2/Sistema-de-Chamado).
+
+Aplicação publicada: https://sistema-de-chamado-pedro.onrender.com
 
 A documentação da entrega (backlog, requisitos, refactorings, uso de IA) está em [`docs/NP2.md`](docs/NP2.md).
 
@@ -36,7 +40,7 @@ A documentação da entrega (backlog, requisitos, refactorings, uso de IA) está
 
 ## Tecnologias
 
-Java 21, Spring Boot 4 (Spring MVC, Spring Data JPA, Bean Validation), Thymeleaf, JavaScript (`fetch`), H2 em memória, BCrypt (`spring-security-crypto`), Maven (com wrapper), JUnit 5, Mockito, JaCoCo, Docker, Jenkins e Render.
+Java 21, Spring Boot 4 (Spring MVC, Spring Data JPA, Bean Validation), Thymeleaf, JavaScript (`fetch`), H2 em memória, BCrypt (`spring-security-crypto`), Maven (com wrapper), JUnit 5, Mockito, JaCoCo, Docker, GitHub Actions e Render.
 
 O banco é **H2 em memória**: os dados se perdem a cada reinício. O driver do PostgreSQL está no `pom.xml`, mas ainda não é usado.
 
@@ -138,7 +142,19 @@ A arquitetura é em camadas: `controller → service → repository → banco`.
 
 ## CI/CD e deploy
 
-O `Jenkinsfile` herdado da entrega roda Validate, Build, testes com JaCoCo, Package e um deploy hook do Render. Ele foi usado no ambiente do grupo; este fork ainda não tem pipeline nem deploy próprios.
+O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) roda no GitHub Actions:
+
+| Evento | O que acontece |
+|---|---|
+| Pull Request para a `main` | Validate, testes, cobertura (JaCoCo) e package com `./mvnw` em Java 21 |
+| Push na `main` | O mesmo build e, se passar, o deploy no Render pelo deploy hook |
+| Manual (`workflow_dispatch`) | Build e, na `main`, novo deploy |
+
+Os relatórios de testes, a cobertura e o JAR ficam disponíveis como artefatos de cada execução, e o resumo da cobertura aparece na página do workflow.
+
+A aplicação está publicada em **https://sistema-de-chamado-pedro.onrender.com**. O Render constrói a imagem pelo `Dockerfile`. No plano gratuito o serviço dorme depois de alguns minutos sem acesso, então o primeiro acesso pode levar cerca de um minuto.
+
+O `Jenkinsfile` é o pipeline usado na entrega da NP2, no ambiente do grupo, e foi mantido como registro.
 
 ---
 
@@ -160,9 +176,8 @@ O backlog foi organizado no Jira em User Stories com critérios de aceite, uma p
 
 ## Próximos passos
 
-1. Pipeline no GitHub Actions e deploy próprio no Render.
-2. Testes de integração com `MockMvc`.
-3. Controle de acesso em toda a aplicação.
-4. Endpoints de atendimento técnico e histórico, com DTOs.
-5. Melhorias de UI/UX no dashboard.
-6. Banco persistente (PostgreSQL) com migrações.
+1. Testes de integração com `MockMvc`.
+2. Controle de acesso em toda a aplicação.
+3. Endpoints de atendimento técnico e histórico, com DTOs.
+4. Melhorias de UI/UX no dashboard.
+5. Banco persistente (PostgreSQL) com migrações.
