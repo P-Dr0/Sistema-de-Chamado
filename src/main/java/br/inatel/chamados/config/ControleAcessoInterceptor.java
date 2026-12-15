@@ -15,7 +15,10 @@ public class ControleAcessoInterceptor implements HandlerInterceptor {
     public boolean preHandle(HttpServletRequest request,
                              HttpServletResponse response,
                              Object handler) throws Exception {
-        String caminho = request.getServletPath();
+        // Caminho calculado pela URI, e não por getServletPath(): este depende do
+        // mapeamento do DispatcherServlet e vem vazio em alguns ambientes, o que
+        // deixaria /usuarios sem proteção.
+        String caminho = request.getRequestURI().substring(request.getContextPath().length());
         String metodo = request.getMethod();
 
         // Este controle pertence ao módulo de usuários. Não interfere no dashboard
