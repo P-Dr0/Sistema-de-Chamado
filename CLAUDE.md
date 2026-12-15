@@ -11,14 +11,14 @@ Fork pessoal do projeto em grupo da turma C14 (Inatel, Engenharia de Software), 
 - Antes de abrir PR: `./mvnw test` precisa passar.
 
 ## Stack
-Java 21, Spring Boot 4.1.1, Maven (wrapper `mvnw`), Spring Data JPA, H2 em memória (`jdbc:h2:mem:chamados`, perde os dados ao reiniciar), Thymeleaf, JUnit 5, Mockito, JaCoCo, Jenkins, Docker (build em duas etapas), deploy no Render (`server.port=${PORT:8080}`), BCrypt (`spring-security-crypto`).
+Java 21, Spring Boot 4.1.1, Maven (wrapper `mvnw`), Spring Data JPA, H2 em memória (`jdbc:h2:mem:chamados`, perde os dados ao reiniciar), Thymeleaf, JUnit 5, Mockito, JaCoCo, Jenkins, Docker (build em duas etapas), deploy no Render (`server.port=${PORT:8080}`), Spring Security 7 (`spring-boot-starter-security`) com BCrypt.
 
 ## Arquitetura
 Pacote base `br.inatel.chamados`, em camadas: `controller → service → repository → banco`. O controller trata HTTP e traduz exceções; o service guarda as regras de negócio; o repository é `JpaRepository`.
 
 | História | Responsável original | Principais arquivos |
 |---|---|---|
-| US01 Usuários | Eduardo | `Usuario`, `UsuarioService`, `UsuarioController`, `ControleAcessoInterceptor` (protege só `/usuarios`), telas de login e usuários |
+| US01 Usuários | Eduardo | `Usuario`, `UsuarioService`, `UsuarioController`, telas de login e usuários (o `ControleAcessoInterceptor` original foi substituído pelo Spring Security) |
 | US02 Abrir e consultar chamados | Pedro Henrique | `Chamado`, `ChamadoRepository`, `ChamadoConsultaService`, `ChamadoController` |
 | US03 Atendimento técnico | Felipe | `ChamadoService`, `Perfil` |
 | US04 Locais e equipamentos | Cauã | `Local`, `Equipamento` (model, repository, service, controller) |
@@ -39,19 +39,27 @@ No `git log`, "Pedro Maia" é o Pedro Cesar; o Pedro Henrique é "Pedro Henrique
 - Os testes unitários do controller chamam os métodos diretamente, sem HTTP.
 - Testes de integração em `src/test/java/br/inatel/chamados/integracao/`: herdam de `IntegracaoTest` (`@SpringBootTest`, `@AutoConfigureMockMvc` de `org.springframework.boot.webmvc.test.autoconfigure`, dependência `spring-boot-starter-webmvc-test`, `@Transactional` com rollback, admin `admin@teste.com` / `SenhaAdmin#2026` via propriedades). Manter as mesmas propriedades em todas as classes para reaproveitar o contexto. Para simular requisições separadas no mesmo teste, usar `entityManager.flush()` e `clear()` (senão o GET devolve a instância em cache do POST). Extrair valores do JSON com `com.jayway.jsonpath.JsonPath`.
 - Estilos de injeção: `@InjectMocks` (`ChamadoControllerTest`, `ChamadoVinculosTest`) e construtor manual no `@BeforeEach` (`ChamadoConsultaServiceTest`).
-- Estado na entrega: 102 testes. Após o PR #1: 108. Após os testes de integração (PR #5): 135. Após as regras da US04: 155, cobertura de cerca de 92% das linhas e 79% dos branches.
+- Estado na entrega: 102 testes. Após o PR #1: 108. Após os testes de integração (PR #5): 135. Após as regras da US04 (PR #6): 155. Após o Spring Security: 167, cobertura de cerca de 93% das linhas e 80% dos branches.
 - `./mvnw test` local roda com JDK mais novo que o 21 (25 e 27 já usados) e mostra avisos do JaCoCo ("Unsupported class file major version") em classes geradas pelo Mockito; não falha o build.
 
 ## Pipeline da NP2 (Jenkinsfile, agente Windows, `bat`; mantido só como registro, a CI do fork é o GitHub Actions)
 Validate → Build (`mvn -B clean -DskipTests package` + checagem do JAR `target\sistema-chamados-manutencao-0.0.1-SNAPSHOT.jar`) → Tests and Coverage (`mvn -B test`, `mvn -B jacoco:report`) → Package (parcialmente redundante com o Build) → Deploy Externo (deploy hook do Render na credencial `render-deploy-hook`).
 `post always`: `junit` e `recordCoverage` (JaCoCo). Não há `archiveArtifacts` nem bloco `triggers`. O deploy do Render constrói pelo próprio Dockerfile; o JAR do pipeline não vai para produção.
 
+## Segurança (Spring Security)
+- `config/SecurityConfig`: matriz de acesso. Público: `/`, `/dashboard`, `GET /chamados`, `/chamados/*`, `/locais`, `/equipamentos`, login e estáticos. Logado: `POST /chamados`. `ADMIN`: `POST /locais`, `POST /equipamentos`, `/usuarios/**`. Rotas da API sem login → 401 (`HttpStatusEntryPoint`); páginas → redirect para `/usuarios/login` (`LoginUrlAuthenticationEntryPoint`), os dois registrados explicitamente para não depender do cabeçalho `Accept`.
+- `formLogin` em `/usuarios/login` com campos `email` e `senha`; falha → `/usuarios/login?erro`; logout em `POST /usuarios/logout` → `?saiu`. O `UsuarioController` só tem o GET da tela de login.
+- `UsuarioDetailsService` carrega por e-mail (normalizado) e devolve `UsuarioAutenticado` (id, nome, email, perfil; papel `ROLE_<perfil>`; apaga o hash após o login). Usar `@AuthenticationPrincipal UsuarioAutenticado` no item 7.
+- `ContaDemonstracao`: conta visitante (`visitante@chamados.com` / `visitante`, `SOLICITANTE`), `app.demo.*` / `DEMO_*`; a senha é pública e aparece em campos ocultos do formulário "Entrar como visitante".
+- `UsuarioLogadoAdvice` coloca `usuarioLogado` (nome, perfil, `admin`) no model de `PaginaController` e `UsuarioController`; o cabeçalho do dashboard mostra nome, perfil, link "Usuários" (admin) e "Sair", ou "Entrar".
+- CSRF: formulários Thymeleaf com `th:action` recebem o token sozinhos; o dashboard tem `<meta name="_csrf">` e `_csrf_header`, e `cabecalhosJson()` envia no `fetch`. `enviarJson` mostra mensagens para 401 e 403.
+- Testes: `spring-boot-starter-security-test`; base `IntegracaoTest` tem `comoSolicitante()`, `comoTecnico()`, `comoAdmin()`; POSTs precisam de `.with(csrf())`. Login real com `formLogin("/usuarios/login").userParameter("email").passwordParam("senha")`. O builder `logout()` não aceita sessão: usar `post("/usuarios/logout").session(s).with(csrf())`. Redirects do Spring Security 7 são relativos (`redirectedUrl("/usuarios/login")`).
+- `UsuarioService.autenticar` ficou sem uso (o login é do Spring Security); mantido com seus testes, candidato a remoção.
+
 ## Pontos fracos conhecidos
 - US03 e US05 só têm service e testes, sem endpoints.
-- Controle de acesso só em `/usuarios`.
 - O `POST /chamados` devolve o objeto recebido: vínculos (solicitante, local, equipamento) vêm só com o `id`; os dados completos só aparecem no `GET`. Resolver com DTOs (item 7).
 - H2 em memória; o plano gratuito do Render também dorme (cold start).
-- Dashboard sem links para login e usuários.
 - `dashboard.html` tem cerca de 2600 linhas com CSS e JS embutidos.
 - Bean Validation (`@Valid`) só é usado no `Usuario`; o tratamento de exceções está dentro de cada controller.
 
@@ -61,8 +69,8 @@ Validate → Build (`mvn -B clean -DskipTests package` + checagem do JAR `target
 3. ✅ **Maven wrapper (`mvnw`, PR #3, mergeado)**: wrapper 3.3.4, tipo `only-script` (sem JAR no repositório), Maven 3.9.16; `.gitattributes` fixa LF no `mvnw` e CRLF no `.cmd`. Dockerfile e Jenkinsfile continuam usando `mvn` (Docker não está instalado na máquina do Pedro para testar).
 4. ✅ **GitHub Actions (PR #4, mergeado; primeiro build e deploy verdes em 15/12/2026):** `.github/workflows/ci.yml` com job `build` (checkout@v7, setup-java@v6 Temurin 21 com cache Maven, `./mvnw validate`, `./mvnw verify` — o `jacoco:report` está ligado à fase `test` no `pom.xml` —, `test -f` no JAR, resumo da cobertura no job summary, `upload-artifact@v7` de relatórios e JAR) e job `deploy` (`needs: build`, só na `main` em push ou execução manual, environment `producao`, `curl` no secret `RENDER_DEPLOY_HOOK`; falha se o secret não existir). O Auto-Deploy do Render deve ficar **Off** para não haver deploy duplo. Jenkinsfile mantido como registro da NP2, sem uso no fork.
 5. ✅ **Testes de integração (PR #5, mergeado):** 25 testes com `MockMvc` (chamados, locais e equipamentos, login e acesso de `/usuarios`, dashboard, console do H2) e 2 testes unitários de `listarTodos`. Revelaram que o `ControleAcessoInterceptor` dependia de `getServletPath()` (vazio no MockMvc e frágil se o mapeamento do servlet mudar); corrigido para usar `getRequestURI()` menos o context path.
-5b. 🚧 **Regras da US04 (em andamento):** `LocalService` valida nome obrigatório (trim) e único sem diferenciar maiúsculas (`existsByNomeIgnoreCase`), lista por nome (`Sort.by("nome")`); `EquipamentoService` exige nome, número de série e local existente (busca o `Local` no banco, então a resposta traz o local completo). Ambos ignoram `id` enviado no POST (evita sobrescrever registro). Colunas `nullable = false` e `unique` no nome do local. `LocalController` e `EquipamentoController` tratam `IllegalArgumentException` → 400 (handlers locais até o `@RestControllerAdvice` do item 7). Número de série não é único (não estava nos critérios).
-6. **Controle de acesso além de `/usuarios`:** decidir primeiro entre Spring Security completo e estender o `ControleAcessoInterceptor`, porque a escolha afeta os itens 5 e 7.
+5b. ✅ **Regras da US04 (PR #6, mergeado).**
+6. 🚧 **Controle de acesso com Spring Security (em andamento):** decidido em 15/12/2026 trocar o interceptor pelo Spring Security (CSRF, troca de sessão, `@AuthenticationPrincipal` para o item 7). Decisão de produto: projeto de portfólio, então ver é público e alterar exige login, com botão "Entrar como visitante" (conta `SOLICITANTE`). Detalhes na seção Segurança.
 7. **Endpoints de status, técnico e histórico (US03 e US05)**, com DTOs e um `@RestControllerAdvice` centralizando o tratamento de exceções. "Meus chamados" depende de saber quem está logado (item 6).
 8. **Frontend com boas práticas de UI/UX:** primeiro extrair CSS e JS do `dashboard.html` para `static/css` e `static/js`; depois menu fixo, feedback de sucesso e erro, validação de formulários, estados vazios e de carregamento, etiquetas de status e prioridade com cor mais texto, filtros, responsividade, acessibilidade (contraste, foco, `label`), CSS único com variáveis. Medir com Lighthouse.
 9. **Banco persistente (PostgreSQL)** com Flyway (no lugar de `ddl-auto=update`) e perfis `dev` (H2) e `prod` (Postgres). Atenção: o Postgres gratuito do Render expira (cerca de 30 dias); avaliar Neon ou Supabase.

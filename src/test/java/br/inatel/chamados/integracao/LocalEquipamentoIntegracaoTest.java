@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 
 import static org.hamcrest.Matchers.notNullValue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -14,7 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class LocalEquipamentoIntegracaoTest extends IntegracaoTest {
 
     private long criarLocal(String nome) throws Exception {
-        String json = mockMvc.perform(post("/locais")
+        String json = mockMvc.perform(post("/locais").with(csrf()).with(comoAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nome\": \"" + nome + "\"}"))
                 .andExpect(status().isOk())
@@ -40,7 +41,7 @@ class LocalEquipamentoIntegracaoTest extends IntegracaoTest {
     void deveCadastrarEquipamentoVinculadoAoLocalEListar() throws Exception {
         long localId = criarLocal("Sala 101");
 
-        mockMvc.perform(post("/equipamentos")
+        mockMvc.perform(post("/equipamentos").with(csrf()).with(comoAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome": "Projetor", "marca": "Epson", "numeroSerie": "SN123",
@@ -69,7 +70,7 @@ class LocalEquipamentoIntegracaoTest extends IntegracaoTest {
     }
 
     private void postarLocalInvalido(String json, String mensagem) throws Exception {
-        mockMvc.perform(post("/locais")
+        mockMvc.perform(post("/locais").with(csrf()).with(comoAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isBadRequest())
@@ -77,7 +78,7 @@ class LocalEquipamentoIntegracaoTest extends IntegracaoTest {
     }
 
     private void postarEquipamentoInvalido(String json, String mensagem) throws Exception {
-        mockMvc.perform(post("/equipamentos")
+        mockMvc.perform(post("/equipamentos").with(csrf()).with(comoAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isBadRequest())
@@ -108,7 +109,7 @@ class LocalEquipamentoIntegracaoTest extends IntegracaoTest {
     void respostaDoEquipamentoDeveTrazerOLocalCompleto() throws Exception {
         long localId = criarLocal("Sala 101");
 
-        mockMvc.perform(post("/equipamentos")
+        mockMvc.perform(post("/equipamentos").with(csrf()).with(comoAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome": "Projetor", "numeroSerie": "SN123", "local": {"id": %d}}

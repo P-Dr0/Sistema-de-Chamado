@@ -1,8 +1,8 @@
 package br.inatel.chamados.controller;
 
+import br.inatel.chamados.config.ContaDemonstracao;
 import br.inatel.chamados.model.Usuario;
 import br.inatel.chamados.service.UsuarioService;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -15,9 +15,11 @@ import org.springframework.web.bind.annotation.*;
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
+    private final ContaDemonstracao contaDemonstracao;
 
-    public UsuarioController(UsuarioService usuarioService) {
+    public UsuarioController(UsuarioService usuarioService, ContaDemonstracao contaDemonstracao) {
         this.usuarioService = usuarioService;
+        this.contaDemonstracao = contaDemonstracao;
     }
 
     @GetMapping
@@ -51,33 +53,27 @@ public class UsuarioController {
         }
     }
 
+    /**
+     * Tela de login. O POST de /usuarios/login e o de /usuarios/logout são
+     * tratados pelo Spring Security (ver SecurityConfig).
+     */
     @GetMapping("/login")
     public String telaLogin(@RequestParam(value = "cadastro", required = false) String cadastro,
+                            @RequestParam(value = "erro", required = false) String erro,
+                            @RequestParam(value = "saiu", required = false) String saiu,
                             Model model) {
         if ("sucesso".equals(cadastro)) {
             model.addAttribute("mensagem", "Cadastro realizado! Faça login para continuar.");
         }
-        return "login";
-    }
-
-    @PostMapping("/login")
-    public String login(@RequestParam("email") String email, @RequestParam("senha") String senha,
-                        HttpSession session, Model model) {
-        Usuario usuario = usuarioService.autenticar(email, senha);
-        if (usuario == null) {
-            model.addAttribute("erro", "E-mail ou senha inválidos.");
-            return "login";
+        if (saiu != null) {
+            model.addAttribute("mensagem", "Você saiu do sistema.");
         }
-
-        session.setAttribute("usuarioId", usuario.getId());
-        session.setAttribute("usuarioNome", usuario.getNome());
-        session.setAttribute("usuarioPerfil", usuario.getPerfil());
-        return "redirect:/dashboard";
-    }
-
-    @PostMapping("/logout")
-    public String logout(HttpSession session) {
-        session.invalidate();
-        return "redirect:/usuarios/login";
+        if (erro != null) {
+            model.addAttribute("erro", "E-mail ou senha inválidos.");
+        }
+        if (contaDemonstracao.isHabilitada()) {
+            model.addAttribute("demo", contaDemonstracao);
+        }
+        return "login";
     }
 }

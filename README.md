@@ -8,6 +8,8 @@ Este repositório é um **fork pessoal** de Pedro Henrique dos Santos Araujo, cr
 
 Aplicação publicada: https://sistema-de-chamado-pedro.onrender.com
 
+O painel e as consultas são públicos. Para testar a abertura de chamados, use o botão **"Entrar como visitante"** na tela de login.
+
 A documentação da entrega (backlog, requisitos, refactorings, uso de IA) está em [`docs/NP2.md`](docs/NP2.md).
 
 ---
@@ -29,7 +31,7 @@ A documentação da entrega (backlog, requisitos, refactorings, uso de IA) está
 
 | Funcionalidade | Situação |
 |---|---|
-| Login e cadastro de usuários (perfis `ADMIN`, `TECNICO`, `SOLICITANTE`) | Telas Thymeleaf; só o administrador cadastra usuários |
+| Login com Spring Security e cadastro de usuários (perfis `ADMIN`, `TECNICO`, `SOLICITANTE`) | Telas Thymeleaf; só o administrador cadastra usuários; botão "Entrar como visitante" |
 | Abertura e consulta de chamados | API REST e dashboard |
 | Cadastro e listagem de locais e equipamentos | API REST e dashboard |
 | Dashboard com totais por status e prioridade e chamados recentes | `/` e `/dashboard` |
@@ -40,7 +42,7 @@ A documentação da entrega (backlog, requisitos, refactorings, uso de IA) está
 
 ## Tecnologias
 
-Java 21, Spring Boot 4 (Spring MVC, Spring Data JPA, Bean Validation), Thymeleaf, JavaScript (`fetch`), H2 em memória, BCrypt (`spring-security-crypto`), Maven (com wrapper), JUnit 5, Mockito, JaCoCo, Docker, GitHub Actions e Render.
+Java 21, Spring Boot 4 (Spring MVC, Spring Data JPA, Spring Security, Bean Validation), Thymeleaf, JavaScript (`fetch`), H2 em memória, BCrypt, Maven (com wrapper), JUnit 5, Mockito, JaCoCo, Docker, GitHub Actions e Render.
 
 O banco é **H2 em memória**: os dados se perdem a cada reinício. O driver do PostgreSQL está no `pom.xml`, mas ainda não é usado.
 
@@ -71,6 +73,9 @@ Depois acesse:
 | `ADMIN_EMAIL` | `admin@chamados.com` | E-mail do administrador criado na inicialização |
 | `ADMIN_PASSWORD` | *(nenhum)* | Senha do administrador; sem ela, uma senha aleatória é gerada e exibida no log |
 | `ADMIN_NAME` | `Administrador` | Nome do administrador |
+| `DEMO_ENABLED` | `true` | Cria a conta de demonstração do botão "Entrar como visitante" |
+| `DEMO_EMAIL` | `visitante@chamados.com` | E-mail da conta de demonstração |
+| `DEMO_PASSWORD` | `visitante` | Senha da conta de demonstração (pública por definição) |
 | `H2_CONSOLE_ENABLED` | `false` | Habilita o console do H2 (use só localmente) |
 | `PORT` | `8080` | Porta HTTP |
 
@@ -80,6 +85,23 @@ Depois acesse:
 docker build -t sistema-chamados .
 docker run -p 8080:8080 -e ADMIN_PASSWORD='sua-senha' sistema-chamados
 ```
+
+---
+
+## Acesso
+
+A autenticação usa **Spring Security** com login por formulário (`/usuarios/login`), senhas com BCrypt, proteção contra CSRF e troca do id da sessão no login.
+
+| Recurso | Quem acessa |
+|---|---|
+| Dashboard (`/`, `/dashboard`) e consultas (`GET /chamados`, `/locais`, `/equipamentos`) | Público |
+| Abrir chamado (`POST /chamados`) | Qualquer usuário logado |
+| Cadastrar locais e equipamentos | `ADMIN` |
+| Usuários (`/usuarios/**`) | `ADMIN` |
+
+A conta de demonstração (`visitante@chamados.com` / `visitante`, perfil `SOLICITANTE`) é criada na inicialização e pode abrir chamados, mas não administra nada.
+
+Na API, quem não está logado recebe `401`; quem não tem o perfil necessário recebe `403`. Requisições `POST` precisam do token CSRF (o dashboard já envia).
 
 ---
 
@@ -95,12 +117,10 @@ docker run -p 8080:8080 -e ADMIN_PASSWORD='sua-senha' sistema-chamados
 | `POST` | `/equipamentos` | Cadastra um equipamento. Nome, número de série e um local existente são obrigatórios; `400` com a mensagem do erro |
 | `GET` | `/equipamentos` | Lista os equipamentos |
 
-Exemplo de abertura de chamado. Os vínculos com solicitante, local e equipamento são opcionais e usam o ID de registros existentes; um ID inexistente retorna `400`.
+Os vínculos do chamado com solicitante, local e equipamento são opcionais e usam o ID de registros existentes; um ID inexistente retorna `400`. Como a escrita exige login e token CSRF, a forma mais simples de testar é pelo dashboard. Exemplo do corpo de abertura de chamado:
 
-```bash
-curl -X POST http://localhost:8080/chamados \
-  -H 'Content-Type: application/json' \
-  -d '{"titulo":"Projetor não liga","descricao":"Sem imagem","prioridade":"ALTA","local":{"id":1}}'
+```json
+{"titulo": "Projetor não liga", "descricao": "Sem imagem", "prioridade": "ALTA", "local": {"id": 1}}
 ```
 
 ---
@@ -111,12 +131,12 @@ curl -X POST http://localhost:8080/chamados \
 ./mvnw test
 ```
 
-São **155 testes**:
+São **167 testes**:
 
 - **unitários** (JUnit 5 e Mockito), que testam services, models e controllers isoladamente;
-- **de integração** (`src/test/java/.../integracao`), que sobem a aplicação com `@SpringBootTest` e fazem requisições HTTP simuladas com `MockMvc` contra o H2 em memória. Eles cobrem a API de chamados, locais e equipamentos, o login, o controle de acesso de `/usuarios` e a renderização do dashboard. Cada teste roda em uma transação desfeita ao final.
+- **de integração** (`src/test/java/.../integracao`), que sobem a aplicação com `@SpringBootTest` e fazem requisições HTTP simuladas com `MockMvc` contra o H2 em memória. Eles cobrem a API de chamados, locais e equipamentos, o login (inclusive o de visitante), a matriz de acesso, o CSRF e a renderização do dashboard. Cada teste roda em uma transação desfeita ao final.
 
-Cobertura atual: cerca de 92% das linhas e 79% dos branches.
+Cobertura atual: cerca de 93% das linhas e 80% dos branches.
 
 O relatório de cobertura do JaCoCo fica em `target/site/jacoco/index.html` depois de:
 
@@ -130,7 +150,7 @@ O relatório de cobertura do JaCoCo fica em `target/site/jacoco/index.html` depo
 
 ```text
 src/main/java/br/inatel/chamados/
-├── config/       # controle de acesso, BCrypt, criação do administrador
+├── config/       # Spring Security, BCrypt, criação do administrador e da conta de visitante
 ├── controller/   # REST (chamados, locais, equipamentos) e páginas (dashboard, usuários)
 ├── model/        # entidades JPA e enums (Perfil, Prioridade, StatusChamado)
 ├── repository/   # interfaces JpaRepository
@@ -172,7 +192,7 @@ O backlog foi organizado no Jira em User Stories com critérios de aceite, uma p
 ## Limitações conhecidas
 
 - Dados em memória (H2), perdidos a cada reinício.
-- Controle de acesso apenas nas rotas de `/usuarios`; a API de chamados, locais e equipamentos é aberta.
+- O `GET /chamados` público mostra nome e e-mail do solicitante (dados de demonstração; DTOs vão resolver).
 - Atendimento técnico e histórico ainda sem endpoints.
 - O JSON dos chamados devolve as entidades JPA diretamente (sem DTOs).
 
@@ -180,7 +200,6 @@ O backlog foi organizado no Jira em User Stories com critérios de aceite, uma p
 
 ## Próximos passos
 
-1. Controle de acesso em toda a aplicação.
-2. Endpoints de atendimento técnico e histórico, com DTOs.
-3. Melhorias de UI/UX no dashboard.
-4. Banco persistente (PostgreSQL) com migrações.
+1. Endpoints de atendimento técnico e histórico, com DTOs.
+2. Melhorias de UI/UX no dashboard.
+3. Banco persistente (PostgreSQL) com migrações.

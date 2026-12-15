@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -38,7 +39,7 @@ class ChamadoIntegracaoTest extends IntegracaoTest {
     }
 
     private MvcResult abrir(String json) throws Exception {
-        return mockMvc.perform(post("/chamados")
+        return mockMvc.perform(post("/chamados").with(csrf()).with(comoSolicitante())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andReturn();
@@ -46,7 +47,7 @@ class ChamadoIntegracaoTest extends IntegracaoTest {
 
     @Test
     void deveAbrirChamadoComStatusAbertoEDataDeAbertura() throws Exception {
-        mockMvc.perform(post("/chamados")
+        mockMvc.perform(post("/chamados").with(csrf()).with(comoSolicitante())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"titulo": "Projetor não liga", "descricao": "Sem imagem", "prioridade": "ALTA"}
@@ -90,7 +91,7 @@ class ChamadoIntegracaoTest extends IntegracaoTest {
 
     @Test
     void deveRetornar400QuandoTituloEmBranco() throws Exception {
-        mockMvc.perform(post("/chamados")
+        mockMvc.perform(post("/chamados").with(csrf()).with(comoSolicitante())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"titulo": "  ", "descricao": "Sem imagem", "prioridade": "ALTA"}
@@ -101,7 +102,7 @@ class ChamadoIntegracaoTest extends IntegracaoTest {
 
     @Test
     void deveRetornar400QuandoDescricaoAusente() throws Exception {
-        mockMvc.perform(post("/chamados")
+        mockMvc.perform(post("/chamados").with(csrf()).with(comoSolicitante())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"titulo": "Projetor", "prioridade": "ALTA"}
@@ -112,7 +113,7 @@ class ChamadoIntegracaoTest extends IntegracaoTest {
 
     @Test
     void deveRetornar400QuandoPrioridadeAusente() throws Exception {
-        mockMvc.perform(post("/chamados")
+        mockMvc.perform(post("/chamados").with(csrf()).with(comoSolicitante())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"titulo": "Projetor", "descricao": "Sem imagem"}
@@ -123,7 +124,7 @@ class ChamadoIntegracaoTest extends IntegracaoTest {
 
     @Test
     void deveRetornar400QuandoPrioridadeInvalida() throws Exception {
-        mockMvc.perform(post("/chamados")
+        mockMvc.perform(post("/chamados").with(csrf()).with(comoSolicitante())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"titulo": "Projetor", "descricao": "Sem imagem", "prioridade": "URGENTE"}
@@ -133,7 +134,7 @@ class ChamadoIntegracaoTest extends IntegracaoTest {
 
     @Test
     void deveRetornar400QuandoLocalNaoExiste() throws Exception {
-        mockMvc.perform(post("/chamados")
+        mockMvc.perform(post("/chamados").with(csrf()).with(comoSolicitante())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"titulo": "Projetor", "descricao": "Sem imagem", "prioridade": "ALTA",
@@ -147,7 +148,7 @@ class ChamadoIntegracaoTest extends IntegracaoTest {
     void deveVincularChamadoAoLocalExistente() throws Exception {
         Local local = localRepository.save(new Local("Laboratório 3"));
 
-        mockMvc.perform(post("/chamados")
+        mockMvc.perform(post("/chamados").with(csrf()).with(comoSolicitante())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"titulo": "Projetor", "descricao": "Sem imagem", "prioridade": "ALTA",
@@ -169,7 +170,7 @@ class ChamadoIntegracaoTest extends IntegracaoTest {
         Usuario solicitante = usuarioRepository.save(
                 new Usuario(null, "Maria", "maria@teste.com", "$2a$10$hashQueNaoPodeVazar", "SOLICITANTE"));
 
-        String criado = mockMvc.perform(post("/chamados")
+        String criado = mockMvc.perform(post("/chamados").with(csrf()).with(comoSolicitante())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"titulo": "Projetor", "descricao": "Sem imagem", "prioridade": "ALTA",
@@ -202,7 +203,7 @@ class ChamadoIntegracaoTest extends IntegracaoTest {
         Usuario solicitante = usuarioRepository.save(
                 new Usuario(null, "Maria", "maria@teste.com", "$2a$10$hash", "SOLICITANTE"));
 
-        mockMvc.perform(post("/chamados")
+        mockMvc.perform(post("/chamados").with(csrf()).with(comoSolicitante())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"titulo": "Projetor", "descricao": "Sem imagem", "prioridade": "ALTA",

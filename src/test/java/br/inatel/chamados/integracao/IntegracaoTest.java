@@ -4,7 +4,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 /**
  * Base dos testes de integração: sobe a aplicação inteira com o H2 em memória
@@ -27,4 +30,19 @@ abstract class IntegracaoTest {
 
     @Autowired
     protected MockMvc mockMvc;
+
+    /** Requisição feita por um usuário logado com perfil SOLICITANTE. */
+    protected static RequestPostProcessor comoSolicitante() {
+        return user("solicitante@teste.com").roles("SOLICITANTE");
+    }
+
+    /** Requisição feita por um usuário logado com perfil TECNICO. */
+    protected static RequestPostProcessor comoTecnico() {
+        return user("tecnico@teste.com").roles("TECNICO");
+    }
+
+    /** Requisição feita por um usuário logado com perfil ADMIN. */
+    protected static RequestPostProcessor comoAdmin() {
+        return user(ADMIN_EMAIL).roles("ADMIN");
+    }
 }
