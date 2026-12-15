@@ -36,7 +36,7 @@ A documentação da entrega (backlog, requisitos, refactorings, uso de IA) está
 
 ## Tecnologias
 
-Java 21, Spring Boot 4 (Spring MVC, Spring Data JPA, Bean Validation), Thymeleaf, JavaScript (`fetch`), H2 em memória, BCrypt (`spring-security-crypto`), Maven, JUnit 5, Mockito, JaCoCo, Docker, Jenkins e Render.
+Java 21, Spring Boot 4 (Spring MVC, Spring Data JPA, Bean Validation), Thymeleaf, JavaScript (`fetch`), H2 em memória, BCrypt (`spring-security-crypto`), Maven (com wrapper), JUnit 5, Mockito, JaCoCo, Docker, Jenkins e Render.
 
 O banco é **H2 em memória**: os dados se perdem a cada reinício. O driver do PostgreSQL está no `pom.xml`, mas ainda não é usado.
 
@@ -44,11 +44,13 @@ O banco é **H2 em memória**: os dados se perdem a cada reinício. O driver do 
 
 ## Como rodar
 
-Pré-requisitos: **Java 21** e **Maven 3.9+**.
+Pré-requisito: **Java 21** ou mais recente. Não é preciso instalar o Maven: o projeto usa o Maven wrapper (`mvnw`), que baixa a versão certa (3.9.16) na primeira execução.
 
 ```bash
-ADMIN_PASSWORD='sua-senha' mvn spring-boot:run
+ADMIN_PASSWORD='sua-senha' ./mvnw spring-boot:run
 ```
+
+No Windows, use `mvnw.cmd` no lugar de `./mvnw`.
 
 Depois acesse:
 
@@ -102,7 +104,7 @@ curl -X POST http://localhost:8080/chamados \
 ## Testes
 
 ```bash
-mvn test
+./mvnw test
 ```
 
 São **108 testes unitários** (JUnit 5 e Mockito); os controllers são testados chamando os métodos diretamente, sem HTTP. Ainda não há testes de integração.
@@ -110,7 +112,7 @@ São **108 testes unitários** (JUnit 5 e Mockito); os controllers são testados
 O relatório de cobertura do JaCoCo fica em `target/site/jacoco/index.html` depois de:
 
 ```bash
-mvn test jacoco:report
+./mvnw test jacoco:report
 ```
 
 ---
@@ -158,10 +160,9 @@ O backlog foi organizado no Jira em User Stories com critérios de aceite, uma p
 
 ## Próximos passos
 
-1. Maven wrapper (`mvnw`).
-2. Pipeline no GitHub Actions e deploy próprio no Render.
-3. Testes de integração com `MockMvc`.
-4. Controle de acesso em toda a aplicação.
-5. Endpoints de atendimento técnico e histórico, com DTOs.
-6. Melhorias de UI/UX no dashboard.
-7. Banco persistente (PostgreSQL) com migrações.
+1. Pipeline no GitHub Actions e deploy próprio no Render.
+2. Testes de integração com `MockMvc`.
+3. Controle de acesso em toda a aplicação.
+4. Endpoints de atendimento técnico e histórico, com DTOs.
+5. Melhorias de UI/UX no dashboard.
+6. Banco persistente (PostgreSQL) com migrações.
