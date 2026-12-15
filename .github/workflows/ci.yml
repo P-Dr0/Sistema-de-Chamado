@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build, testes e cobertura
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Java 21 (Temurin) com cache do Maven
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Validate
+        run: ./mvnw -B validate
+
+      - name: Testes, cobertura (JaCoCo) e package
+        run: ./mvnw -B verify
+
+      - name: Conferir o JAR gerado
+        run: test -f target/sistema-chamados-manutencao-0.0.1-SNAPSHOT.jar
+
+      - name: Resumo da cobertura
+        if: always()
+        run: |
+          csv=target/site/jacoco/jacoco.csv
+          if [ ! -f "$csv" ]; then
+            echo "Relatório do JaCoCo não encontrado." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          awk -F, 'NR > 1 { im += $4; ic += $5; bm += $6; bc += $7; lm += $8; lc += $9 }
+            END {
+              printf "## Cobertura (JaCoCo)\n\n| Métrica | Cobertura |\n|---|---|\n"
+              printf "| Instruções | %.1f%% |\n", 100 * ic / (im + ic)
+              printf "| Branches | %.1f%% |\n", (bm + bc) ? 100 * bc / (bm + bc) : 100
+              printf "| Linhas | %.1f%% |\n", 100 * lc / (lm + lc)
+            }' "$csv" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar relatórios de testes e cobertura
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: relatorios
+          path: |
+            target/surefire-reports/
+            target/site/jacoco/
+          if-no-files-found: ignore
+
+      - name: Publicar JAR
+        uses: actions/upload-artifact@v7
+        with:
+          name: jar
+          path: target/sistema-chamados-manutencao-0.0.1-SNAPSHOT.jar
+
+  deploy:
+    name: Deploy no Render
+    needs: build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment:
+      name: producao
+      url: https://sistema-de-chamado-pedro.onrender.com
+    steps:
+      - name: Disparar o deploy hook do Render
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "::error::O secret RENDER_DEPLOY_HOOK não está configurado no repositório."
+            exit 1
+          fi
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK" -o /dev/null -w "Render respondeu HTTP %{http_code}\n"

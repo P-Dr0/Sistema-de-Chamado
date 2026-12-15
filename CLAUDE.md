@@ -58,8 +58,8 @@ Validate → Build (`mvn -B clean -DskipTests package` + checagem do JAR `target
 ## Roadmap de melhorias (começa nas férias)
 1. ✅ **Segurança rápida (PR #1, mergeado):** `@JsonIgnore` na senha do `Usuario` (com teste garantindo que o JSON não contém `senha`), desligar o console H2 fora do dev, remover a senha padrão do admin em produção (definir `ADMIN_PASSWORD` no Render).
 2. ✅ **README honesto (PR #2, mergeado):** Gestão Ágil sem Scrum fictício, crédito ao grupo, como rodar, corrigir contagem de testes, tecnologias e estrutura de pastas, links do fork. Mover o material da NP2 (refactorings, uso de IA) para `docs/NP2.md`.
-3. 🚧 **Maven wrapper (`mvnw`, em andamento)**: wrapper 3.3.4, tipo `only-script` (sem JAR no repositório), Maven 3.9.16; `.gitattributes` fixa LF no `mvnw` e CRLF no `.cmd`. Dockerfile e Jenkinsfile continuam usando `mvn` (Docker não está instalado na máquina do Pedro para testar).
-4. **Migrar o pipeline para GitHub Actions**, mantendo o deploy no Render (hook como secret `RENDER_DEPLOY_HOOK`, serviço do Render do próprio Pedro). Rascunho: `setup-java` Temurin 21 com cache Maven; Validate, test e `jacoco:report`, package, `test -f` no JAR, `upload-artifact` de relatórios e JAR; job `deploy` com `needs` e condição de push na `main`. Desligar o auto-deploy do Render para não haver deploy duplo. **Pré-requisito:** o Pedro ainda não tem serviço próprio no Render (dezembro de 2026); criá-lo (Docker, plano gratuito, variável `ADMIN_PASSWORD`) antes deste item. A limpeza do Jenkinsfile (unir Build e Package, `archiveArtifacts`) foi descartada: remover o Jenkins ou mantê-lo só como registro da NP2.
+3. ✅ **Maven wrapper (`mvnw`, PR #3, mergeado)**: wrapper 3.3.4, tipo `only-script` (sem JAR no repositório), Maven 3.9.16; `.gitattributes` fixa LF no `mvnw` e CRLF no `.cmd`. Dockerfile e Jenkinsfile continuam usando `mvn` (Docker não está instalado na máquina do Pedro para testar).
+4. 🚧 **GitHub Actions (em andamento):** `.github/workflows/ci.yml` com job `build` (checkout@v7, setup-java@v6 Temurin 21 com cache Maven, `./mvnw validate`, `./mvnw verify` — o `jacoco:report` está ligado à fase `test` no `pom.xml` —, `test -f` no JAR, resumo da cobertura no job summary, `upload-artifact@v7` de relatórios e JAR) e job `deploy` (`needs: build`, só na `main` em push ou execução manual, environment `producao`, `curl` no secret `RENDER_DEPLOY_HOOK`; falha se o secret não existir). O Auto-Deploy do Render deve ficar **Off** para não haver deploy duplo. Jenkinsfile mantido como registro da NP2, sem uso no fork.
 5. **Testes de integração** com `MockMvc` ou `@SpringBootTest`, antes de mexer em endpoints, acesso e frontend. Incluir o teste de `ChamadoConsultaService.listarTodos`.
 6. **Controle de acesso além de `/usuarios`:** decidir primeiro entre Spring Security completo e estender o `ControleAcessoInterceptor`, porque a escolha afeta os itens 5 e 7.
 7. **Endpoints de status, técnico e histórico (US03 e US05)**, com DTOs e um `@RestControllerAdvice` centralizando o tratamento de exceções. "Meus chamados" depende de saber quem está logado (item 6).
@@ -68,4 +68,7 @@ Validate → Build (`mvn -B clean -DskipTests package` + checagem do JAR `target
 
 Extras menores, sem ordem: Dependabot, OpenAPI/Swagger, `@Valid` nos chamados.
 
-Decisões já tomadas: o deploy fica no **Render**; o GitHub Pages foi descartado para a aplicação.
+## Deploy
+Serviço próprio no Render (criado em dezembro de 2026): https://sistema-de-chamado-pedro.onrender.com — Docker, plano Free, variáveis `ADMIN_PASSWORD` e `JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=75`. Os links do grupo (`sistema-chamados-manutencao.onrender.com`) só aparecem em `docs/NP2.md`.
+
+Decisões já tomadas: o deploy fica no **Render** (alternativas avaliadas: Cloud Run, Koyeb, GitHub Student Pack; Render mantido por ser grátis, sem cartão e já integrado ao Dockerfile); o GitHub Pages foi descartado para a aplicação.
