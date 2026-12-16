@@ -35,7 +35,7 @@ A documentação da entrega (backlog, requisitos, refactorings, uso de IA) está
 | Abertura e consulta de chamados | API REST e dashboard |
 | Cadastro e listagem de locais e equipamentos | API REST e dashboard |
 | Dashboard com totais por status e prioridade e chamados recentes | `/` e `/dashboard` |
-| Fluxo de status (`ABERTO → EM_ANDAMENTO → RESOLVIDO → FECHADO`) e técnico responsável | Regras no `ChamadoService`, **sem endpoint** |
+| Atendimento técnico: atribuição de técnico, fluxo de status (`ABERTO → EM_ANDAMENTO → RESOLVIDO → FECHADO`) e lista de chamados do técnico | API REST (ainda sem tela no dashboard) |
 | Histórico de alterações e filtros | Regras no `HistoricoChamadoService`, **sem endpoint** |
 
 ---
@@ -96,6 +96,9 @@ A autenticação usa **Spring Security** com login por formulário (`/usuarios/l
 |---|---|
 | Dashboard (`/`, `/dashboard`) e consultas (`GET /chamados`, `/locais`, `/equipamentos`) | Público |
 | Abrir chamado (`POST /chamados`) | Qualquer usuário logado |
+| Chamados atribuídos a mim (`GET /chamados/atribuidos`) | `TECNICO` |
+| Alterar status (`PATCH /chamados/{id}/status`) | `TECNICO` (só os chamados dele) e `ADMIN` |
+| Atribuir técnico (`PATCH /chamados/{id}/tecnico`) | `ADMIN` |
 | Cadastrar locais e equipamentos | `ADMIN` |
 | Usuários (`/usuarios/**`) | `ADMIN` |
 
@@ -112,10 +115,15 @@ Na API, quem não está logado recebe `401`; quem não tem o perfil necessário 
 | `POST` | `/chamados` | Abre um chamado (`201`). Título, descrição e prioridade (`BAIXA`, `MEDIA`, `ALTA`) são obrigatórios |
 | `GET` | `/chamados` | Lista os chamados |
 | `GET` | `/chamados/{id}` | Consulta um chamado (`404` se não existir) |
+| `GET` | `/chamados/atribuidos` | Chamados atribuídos ao técnico logado, do mais recente ao mais antigo |
+| `PATCH` | `/chamados/{id}/tecnico` | Atribui um técnico: `{"tecnicoId": 3}`. Não vale para chamados resolvidos ou fechados |
+| `PATCH` | `/chamados/{id}/status` | Avança o status: `{"status": "EM_ANDAMENTO"}`. Só a próxima etapa do fluxo é aceita |
 | `POST` | `/locais` | Cadastra um local. Nome obrigatório e único (sem diferenciar maiúsculas); `400` com a mensagem do erro |
 | `GET` | `/locais` | Lista os locais em ordem alfabética |
 | `POST` | `/equipamentos` | Cadastra um equipamento. Nome, número de série e um local existente são obrigatórios; `400` com a mensagem do erro |
 | `GET` | `/equipamentos` | Lista os equipamentos |
+
+Regras do atendimento: o técnico só altera chamados atribuídos a ele e, ao iniciar um chamado sem técnico, assume o chamado; o administrador altera qualquer chamado, mas só inicia o atendimento se houver técnico atribuído. Os erros voltam como texto: `400` (dados ou transição inválidos), `403` (chamado de outro técnico) e `404` (chamado inexistente).
 
 Os vínculos do chamado com solicitante, local e equipamento são opcionais e usam o ID de registros existentes; um ID inexistente retorna `400`. Como a escrita exige login e token CSRF, a forma mais simples de testar é pelo dashboard. Exemplo do corpo de abertura de chamado:
 
@@ -131,12 +139,12 @@ Os vínculos do chamado com solicitante, local e equipamento são opcionais e us
 ./mvnw test
 ```
 
-São **167 testes**:
+São **200 testes**:
 
 - **unitários** (JUnit 5 e Mockito), que testam services, models e controllers isoladamente;
-- **de integração** (`src/test/java/.../integracao`), que sobem a aplicação com `@SpringBootTest` e fazem requisições HTTP simuladas com `MockMvc` contra o H2 em memória. Eles cobrem a API de chamados, locais e equipamentos, o login (inclusive o de visitante), a matriz de acesso, o CSRF e a renderização do dashboard. Cada teste roda em uma transação desfeita ao final.
+- **de integração** (`src/test/java/.../integracao`), que sobem a aplicação com `@SpringBootTest` e fazem requisições HTTP simuladas com `MockMvc` contra o H2 em memória. Eles cobrem a API de chamados, locais e equipamentos, o login (inclusive o de visitante), a matriz de acesso, o CSRF, o fluxo de atendimento técnico e a renderização do dashboard. Cada teste roda em uma transação desfeita ao final.
 
-Cobertura atual: cerca de 93% das linhas e 80% dos branches.
+Cobertura atual: cerca de 94% das linhas e 83% dos branches.
 
 O relatório de cobertura do JaCoCo fica em `target/site/jacoco/index.html` depois de:
 
@@ -193,13 +201,15 @@ O backlog foi organizado no Jira em User Stories com critérios de aceite, uma p
 
 - Dados em memória (H2), perdidos a cada reinício.
 - O `GET /chamados` público mostra nome e e-mail do solicitante (dados de demonstração; DTOs vão resolver).
-- Atendimento técnico e histórico ainda sem endpoints.
+- Histórico de alterações ainda sem endpoint, e as mudanças de status ainda não são registradas nele.
+- O atendimento técnico só tem API; a tela no dashboard vem com as melhorias de UI/UX.
 - O JSON dos chamados devolve as entidades JPA diretamente (sem DTOs).
 
 ---
 
 ## Próximos passos
 
-1. Endpoints de atendimento técnico e histórico, com DTOs.
-2. Melhorias de UI/UX no dashboard.
-3. Banco persistente (PostgreSQL) com migrações.
+1. Histórico de alterações e filtros (US05).
+2. DTOs nas respostas da API.
+3. Melhorias de UI/UX no dashboard.
+4. Banco persistente (PostgreSQL) com migrações.

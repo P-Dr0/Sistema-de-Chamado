@@ -34,11 +34,6 @@ public class LocalController {
         return localService.criar(local);
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<String> tratarRequisicaoInvalida(IllegalArgumentException e) {
-        return ResponseEntity.badRequest().body(e.getMessage());
-    }
-
     /** Último recurso: dois cadastros simultâneos com o mesmo nome barrados pelo banco. */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<String> tratarNomeDuplicado(DataIntegrityViolationException e) {

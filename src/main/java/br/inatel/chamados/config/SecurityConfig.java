@@ -17,7 +17,9 @@ import org.springframework.security.web.authentication.LoginUrlAuthenticationEnt
  * <ul>
  *   <li>Público: dashboard, consultas (GET) da API, tela de login e arquivos estáticos.</li>
  *   <li>Qualquer usuário logado: abrir chamado.</li>
- *   <li>ADMIN: cadastrar locais, equipamentos e usuários.</li>
+ *   <li>TECNICO: listar os chamados atribuídos a ele.</li>
+ *   <li>TECNICO e ADMIN: alterar o status (as regras de qual técnico ficam no AtendimentoService).</li>
+ *   <li>ADMIN: atribuir técnico e cadastrar locais, equipamentos e usuários.</li>
  * </ul>
  *
  * O login usa a tela própria em /usuarios/login (campos "email" e "senha").
@@ -35,6 +37,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(acesso -> acesso
                         .requestMatchers("/usuarios/login", "/css/**", "/js/**", "/favicon.ico", "/error")
                         .permitAll()
+                        // Atendimento técnico: precisa vir antes do GET público de /chamados/*
+                        .requestMatchers(HttpMethod.GET, "/chamados/atribuidos").hasRole("TECNICO")
+                        .requestMatchers(HttpMethod.PATCH, "/chamados/*/tecnico").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/chamados/*/status").hasAnyRole("TECNICO", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/", "/dashboard",
                                 "/chamados", "/chamados/*", "/locais", "/equipamentos")
                         .permitAll()

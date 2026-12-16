@@ -20,7 +20,7 @@ Pacote base `br.inatel.chamados`, em camadas: `controller → service → reposi
 |---|---|---|
 | US01 Usuários | Eduardo | `Usuario`, `UsuarioService`, `UsuarioController`, telas de login e usuários (o `ControleAcessoInterceptor` original foi substituído pelo Spring Security) |
 | US02 Abrir e consultar chamados | Pedro Henrique | `Chamado`, `ChamadoRepository`, `ChamadoConsultaService`, `ChamadoController` |
-| US03 Atendimento técnico | Felipe | `ChamadoService`, `Perfil` |
+| US03 Atendimento técnico | Felipe | `ChamadoService` (regras de perfil e transição, intocadas), `Perfil`; endpoints no fork: `AtendimentoService` e `AtendimentoController` |
 | US04 Locais e equipamentos | Cauã | `Local`, `Equipamento` (model, repository, service, controller) |
 | US05 Histórico e filtros | Allan | `HistoricoChamado` (model, repository, service) |
 | US06 Dashboard | Pedro Cesar | `PaginaController`, `dashboard.html` (com `fetch`), Dockerfile, deploy |
@@ -30,7 +30,7 @@ No `git log`, "Pedro Maia" é o Pedro Cesar; o Pedro Henrique é "Pedro Henrique
 ### Endpoints de chamados (`ChamadoController`)
 - `POST /chamados` → 201 com o chamado salvo.
 - `GET /chamados` e `GET /chamados/{id}`.
-- Tratamento de erros no próprio controller: `IllegalArgumentException` → 400, `NoSuchElementException` → 404, `DataIntegrityViolationException` → 400 ("Dados inválidos: verifique se o solicitante, o local e o equipamento informados existem").
+- Tratamento de erros: `ApiExceptionHandler` (`@RestControllerAdvice` só para `@RestController`) faz `IllegalArgumentException` → 400, `NoSuchElementException` → 404 e `AcessoNegadoException` → 403, com a mensagem como texto. `DataIntegrityViolationException` continua tratada no próprio `ChamadoController` ("Dados inválidos: verifique se o solicitante, o local e o equipamento informados existem") e no `LocalController` (nome duplicado).
 - A prioridade é validada no controller; título e descrição, no `ChamadoService` (`validarTextoObrigatorio`).
 - Vínculos opcionais do chamado com solicitante, local e equipamento: o `POST` envia só `{"id": N}`; o service não confere a existência, quem barra é a chave estrangeira do banco.
 
@@ -39,12 +39,19 @@ No `git log`, "Pedro Maia" é o Pedro Cesar; o Pedro Henrique é "Pedro Henrique
 - Os testes unitários do controller chamam os métodos diretamente, sem HTTP.
 - Testes de integração em `src/test/java/br/inatel/chamados/integracao/`: herdam de `IntegracaoTest` (`@SpringBootTest`, `@AutoConfigureMockMvc` de `org.springframework.boot.webmvc.test.autoconfigure`, dependência `spring-boot-starter-webmvc-test`, `@Transactional` com rollback, admin `admin@teste.com` / `SenhaAdmin#2026` via propriedades). Manter as mesmas propriedades em todas as classes para reaproveitar o contexto. Para simular requisições separadas no mesmo teste, usar `entityManager.flush()` e `clear()` (senão o GET devolve a instância em cache do POST). Extrair valores do JSON com `com.jayway.jsonpath.JsonPath`.
 - Estilos de injeção: `@InjectMocks` (`ChamadoControllerTest`, `ChamadoVinculosTest`) e construtor manual no `@BeforeEach` (`ChamadoConsultaServiceTest`).
-- Estado na entrega: 102 testes. Após o PR #1: 108. Após os testes de integração (PR #5): 135. Após as regras da US04 (PR #6): 155. Após o Spring Security: 167, cobertura de cerca de 93% das linhas e 80% dos branches.
+- Estado na entrega: 102 testes. Após o PR #1: 108. Após os testes de integração (PR #5): 135. Após as regras da US04 (PR #6): 155. Após o Spring Security (PR #7): 167. Após o atendimento técnico: 200, cobertura de cerca de 94% das linhas e 83% dos branches.
 - `./mvnw test` local roda com JDK mais novo que o 21 (25 e 27 já usados) e mostra avisos do JaCoCo ("Unsupported class file major version") em classes geradas pelo Mockito; não falha o build.
 
 ## Pipeline da NP2 (Jenkinsfile, agente Windows, `bat`; mantido só como registro, a CI do fork é o GitHub Actions)
 Validate → Build (`mvn -B clean -DskipTests package` + checagem do JAR `target\sistema-chamados-manutencao-0.0.1-SNAPSHOT.jar`) → Tests and Coverage (`mvn -B test`, `mvn -B jacoco:report`) → Package (parcialmente redundante com o Build) → Deploy Externo (deploy hook do Render na credencial `render-deploy-hook`).
 `post always`: `junit` e `recordCoverage` (JaCoCo). Não há `archiveArtifacts` nem bloco `triggers`. O deploy do Render constrói pelo próprio Dockerfile; o JAR do pipeline não vai para produção.
+
+## Atendimento técnico (US03)
+- `AtendimentoController` em `/chamados`: `GET /atribuidos` (TECNICO), `PATCH /{id}/tecnico` `{"tecnicoId"}` (ADMIN), `PATCH /{id}/status` `{"status"}` (TECNICO e ADMIN). Corpos são records em `dto/` (`AtribuirTecnicoRequest`, `AtualizarStatusRequest`).
+- `AtendimentoService` (`@Transactional`) decide quem age e delega ao `ChamadoService` do Felipe: busca o chamado pelo `ChamadoConsultaService` (404); técnico só altera chamados dele (senão `AcessoNegadoException` → 403); técnico que inicia chamado sem técnico assume; admin só inicia com técnico atribuído; não atribui técnico a chamado RESOLVIDO ou FECHADO.
+- Regras do `SecurityConfig` para esses endpoints ficam **antes** do `GET /chamados/*` público.
+- Testes de integração que usam `@AuthenticationPrincipal` precisam de usuário real: `logadoComo(usuario)` na base `IntegracaoTest` (os helpers `comoTecnico()` etc. usam `User` do Spring e o principal chega `null`).
+- Ainda não registra histórico nas mudanças de status (fica para a US05) e não há tela no dashboard.
 
 ## Segurança (Spring Security)
 - `config/SecurityConfig`: matriz de acesso. Público: `/`, `/dashboard`, `GET /chamados`, `/chamados/*`, `/locais`, `/equipamentos`, login e estáticos. Logado: `POST /chamados`. `ADMIN`: `POST /locais`, `POST /equipamentos`, `/usuarios/**`. Rotas da API sem login → 401 (`HttpStatusEntryPoint`); páginas → redirect para `/usuarios/login` (`LoginUrlAuthenticationEntryPoint`), os dois registrados explicitamente para não depender do cabeçalho `Accept`.
@@ -70,8 +77,10 @@ Validate → Build (`mvn -B clean -DskipTests package` + checagem do JAR `target
 4. ✅ **GitHub Actions (PR #4, mergeado; primeiro build e deploy verdes em 15/12/2026):** `.github/workflows/ci.yml` com job `build` (checkout@v7, setup-java@v6 Temurin 21 com cache Maven, `./mvnw validate`, `./mvnw verify` — o `jacoco:report` está ligado à fase `test` no `pom.xml` —, `test -f` no JAR, resumo da cobertura no job summary, `upload-artifact@v7` de relatórios e JAR) e job `deploy` (`needs: build`, só na `main` em push ou execução manual, environment `producao`, `curl` no secret `RENDER_DEPLOY_HOOK`; falha se o secret não existir). O Auto-Deploy do Render deve ficar **Off** para não haver deploy duplo. Jenkinsfile mantido como registro da NP2, sem uso no fork.
 5. ✅ **Testes de integração (PR #5, mergeado):** 25 testes com `MockMvc` (chamados, locais e equipamentos, login e acesso de `/usuarios`, dashboard, console do H2) e 2 testes unitários de `listarTodos`. Revelaram que o `ControleAcessoInterceptor` dependia de `getServletPath()` (vazio no MockMvc e frágil se o mapeamento do servlet mudar); corrigido para usar `getRequestURI()` menos o context path.
 5b. ✅ **Regras da US04 (PR #6, mergeado).**
-6. 🚧 **Controle de acesso com Spring Security (em andamento):** decidido em 15/12/2026 trocar o interceptor pelo Spring Security (CSRF, troca de sessão, `@AuthenticationPrincipal` para o item 7). Decisão de produto: projeto de portfólio, então ver é público e alterar exige login, com botão "Entrar como visitante" (conta `SOLICITANTE`). Detalhes na seção Segurança.
-7. **Endpoints de status, técnico e histórico (US03 e US05)**, com DTOs e um `@RestControllerAdvice` centralizando o tratamento de exceções. "Meus chamados" depende de saber quem está logado (item 6).
+6. ✅ **Controle de acesso com Spring Security (PR #7, mergeado):** decidido em 15/12/2026 trocar o interceptor pelo Spring Security (CSRF, troca de sessão, `@AuthenticationPrincipal` para o item 7). Decisão de produto: projeto de portfólio, então ver é público e alterar exige login, com botão "Entrar como visitante" (conta `SOLICITANTE`). Detalhes na seção Segurança.
+7. 🚧 **Atendimento técnico (US03, em andamento):** endpoints, `AtendimentoService` e `ApiExceptionHandler`; detalhes na seção Atendimento técnico.
+7b. **Histórico e filtros (US05):** registrar histórico a cada mudança de status (com o usuário responsável, campo novo em `HistoricoChamado`), `GET /chamados/{id}/historico` e filtros em `GET /chamados` (status, prioridade, técnico).
+7c. **DTOs nas respostas:** esconder e-mail do solicitante no JSON público, devolver vínculos completos no `POST /chamados`.
 8. **Frontend com boas práticas de UI/UX:** primeiro extrair CSS e JS do `dashboard.html` para `static/css` e `static/js`; depois menu fixo, feedback de sucesso e erro, validação de formulários, estados vazios e de carregamento, etiquetas de status e prioridade com cor mais texto, filtros, responsividade, acessibilidade (contraste, foco, `label`), CSS único com variáveis. Medir com Lighthouse.
 9. **Banco persistente (PostgreSQL)** com Flyway (no lugar de `ddl-auto=update`) e perfis `dev` (H2) e `prod` (Postgres). Atenção: o Postgres gratuito do Render expira (cerca de 30 dias); avaliar Neon ou Supabase.
 

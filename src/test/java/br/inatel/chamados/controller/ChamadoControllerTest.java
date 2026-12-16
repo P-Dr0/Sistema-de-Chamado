@@ -14,7 +14,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -64,23 +63,6 @@ class ChamadoControllerTest {
         when(consultaService.buscarPorId(1L)).thenReturn(chamado);
 
         assertSame(chamado, controller.buscarPorId(1L));
-    }
-
-    @Test
-    void deveRetornar404QuandoChamadoNaoExiste() {
-        ResponseEntity<String> resposta =
-                controller.tratarNaoEncontrado(new NoSuchElementException("Chamado não encontrado com id: 9"));
-
-        assertEquals(HttpStatus.NOT_FOUND, resposta.getStatusCode());
-        assertEquals("Chamado não encontrado com id: 9", resposta.getBody());
-    }
-
-    @Test
-    void deveRetornar400ParaDadosInvalidos() {
-        ResponseEntity<String> resposta =
-                controller.tratarRequisicaoInvalida(new IllegalArgumentException("Título é obrigatório"));
-
-        assertEquals(HttpStatus.BAD_REQUEST, resposta.getStatusCode());
     }
 
     @Test
