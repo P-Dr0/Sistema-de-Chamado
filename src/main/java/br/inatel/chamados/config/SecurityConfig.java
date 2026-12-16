@@ -42,7 +42,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, "/chamados/*/tecnico").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/chamados/*/status").hasAnyRole("TECNICO", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/", "/dashboard",
-                                "/chamados", "/chamados/*", "/locais", "/equipamentos")
+                                "/chamados", "/chamados/*", "/chamados/*/historico", "/locais", "/equipamentos")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/locais", "/equipamentos").hasRole("ADMIN")
                         .requestMatchers("/usuarios", "/usuarios/**").hasRole("ADMIN")

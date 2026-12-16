@@ -27,6 +27,11 @@ public class HistoricoChamado {
     @Column(nullable = false)
     private LocalDateTime data;
 
+    /** Quem fez a alteração. */
+    @ManyToOne
+    @JoinColumn(name = "usuario_id")
+    private Usuario usuario;
+
     public HistoricoChamado() {
     }
 
@@ -36,6 +41,12 @@ public class HistoricoChamado {
         this.statusAnterior = statusAnterior;
         this.statusNovo = statusNovo;
         this.data = data;
+    }
+
+    public HistoricoChamado(Chamado chamado, StatusChamado statusAnterior,
+                            StatusChamado statusNovo, LocalDateTime data, Usuario usuario) {
+        this(chamado, statusAnterior, statusNovo, data);
+        this.usuario = usuario;
     }
 
     public Long getId() {
@@ -72,5 +83,13 @@ public class HistoricoChamado {
 
     public void setData(LocalDateTime data) {
         this.data = data;
+    }
+
+    public Usuario getUsuario() {
+        return usuario;
+    }
+
+    public void setUsuario(Usuario usuario) {
+        this.usuario = usuario;
     }
 }

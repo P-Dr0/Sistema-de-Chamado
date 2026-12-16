@@ -20,6 +20,7 @@ import java.util.List;
  *   <li>O administrador altera qualquer chamado, mas só inicia o atendimento se
  *       houver técnico atribuído.</li>
  *   <li>Chamados resolvidos ou fechados não podem receber outro técnico.</li>
+ *   <li>Toda mudança de status é registrada no histórico com o usuário responsável.</li>
  * </ul>
  */
 @Service
@@ -32,15 +33,18 @@ public class AtendimentoService {
     private final ChamadoConsultaService consultaService;
     private final ChamadoRepository chamadoRepository;
     private final UsuarioRepository usuarioRepository;
+    private final HistoricoChamadoService historicoService;
 
     public AtendimentoService(ChamadoService chamadoService,
                               ChamadoConsultaService consultaService,
                               ChamadoRepository chamadoRepository,
-                              UsuarioRepository usuarioRepository) {
+                              UsuarioRepository usuarioRepository,
+                              HistoricoChamadoService historicoService) {
         this.chamadoService = chamadoService;
         this.consultaService = consultaService;
         this.chamadoRepository = chamadoRepository;
         this.usuarioRepository = usuarioRepository;
+        this.historicoService = historicoService;
     }
 
     /** Chamados atribuídos ao técnico, dos mais recentes para os mais antigos. */
@@ -67,6 +71,7 @@ public class AtendimentoService {
     @Transactional
     public Chamado atualizarStatus(Long chamadoId, StatusChamado novoStatus, Long responsavelId) {
         Chamado chamado = consultaService.buscarPorId(chamadoId);
+        StatusChamado statusAnterior = chamado.getStatus();
         Usuario responsavel = usuarioRepository.findById(responsavelId)
                 .orElseThrow(() -> new AcessoNegadoException("Usuário logado não encontrado."));
 
@@ -80,7 +85,9 @@ public class AtendimentoService {
             throw new AcessoNegadoException("Seu perfil não pode alterar o status de chamados.");
         }
 
-        return chamadoService.atualizarStatus(chamadoId, novoStatus);
+        Chamado atualizado = chamadoService.atualizarStatus(chamadoId, novoStatus);
+        historicoService.registrarHistorico(atualizado, statusAnterior, novoStatus, responsavel);
+        return atualizado;
     }
 
     private void validarTecnicoResponsavel(Chamado chamado, StatusChamado novoStatus, Usuario tecnico) {

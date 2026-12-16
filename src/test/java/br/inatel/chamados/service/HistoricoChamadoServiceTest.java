@@ -4,6 +4,7 @@ import br.inatel.chamados.model.Chamado;
 import br.inatel.chamados.model.HistoricoChamado;
 import br.inatel.chamados.model.Prioridade;
 import br.inatel.chamados.model.StatusChamado;
+import br.inatel.chamados.model.Usuario;
 import br.inatel.chamados.repository.HistoricoChamadoRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataAccessResourceFailureException;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -113,5 +115,31 @@ class HistoricoChamadoServiceTest {
 
         assertSame(falha, excecao);
         verify(historicoChamadoRepository).save(any(HistoricoChamado.class));
+    }
+
+    @Test
+    void deveRegistrarHistoricoComOUsuarioResponsavel() {
+        Chamado chamado = new Chamado("Projetor", "Sem imagem", Prioridade.ALTA);
+        Usuario tecnico = new Usuario(10L, "Felipe", "felipe@teste.com", "hash", "TECNICO");
+        when(historicoChamadoRepository.save(any(HistoricoChamado.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        LocalDateTime antes = LocalDateTime.now();
+        HistoricoChamado resultado = historicoChamadoService.registrarHistorico(
+                chamado, StatusChamado.ABERTO, StatusChamado.EM_ANDAMENTO, tecnico);
+
+        assertSame(chamado, resultado.getChamado());
+        assertSame(tecnico, resultado.getUsuario());
+        assertEquals(StatusChamado.ABERTO, resultado.getStatusAnterior());
+        assertEquals(StatusChamado.EM_ANDAMENTO, resultado.getStatusNovo());
+        assertFalse(resultado.getData().isBefore(antes));
+    }
+
+    @Test
+    void deveListarHistoricoDoChamadoEmOrdemCronologica() {
+        List<HistoricoChamado> historicos = List.of(new HistoricoChamado(), new HistoricoChamado());
+        when(historicoChamadoRepository.findByChamadoIdOrderByDataAscIdAsc(5L)).thenReturn(historicos);
+
+        assertSame(historicos, historicoChamadoService.listarPorChamado(5L));
     }
 }

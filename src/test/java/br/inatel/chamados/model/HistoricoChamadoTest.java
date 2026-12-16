@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 class HistoricoChamadoTest {
@@ -60,5 +61,17 @@ class HistoricoChamadoTest {
         assertEquals(StatusChamado.EM_ANDAMENTO, historico.getStatusAnterior());
         assertEquals(StatusChamado.RESOLVIDO, historico.getStatusNovo());
         assertEquals(novaData, historico.getData());
+    }
+
+    @Test
+    void deveGuardarOUsuarioResponsavel() {
+        Usuario usuario = new Usuario(1L, "Ana", "ana@teste.com", "hash", "ADMIN");
+        HistoricoChamado historico = new HistoricoChamado(
+                null, StatusChamado.ABERTO, StatusChamado.EM_ANDAMENTO, LocalDateTime.now(), usuario);
+
+        assertSame(usuario, historico.getUsuario());
+
+        historico.setUsuario(null);
+        assertNull(historico.getUsuario());
     }
 }
