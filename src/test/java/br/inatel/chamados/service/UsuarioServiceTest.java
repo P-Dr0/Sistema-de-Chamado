@@ -147,4 +147,13 @@ class UsuarioServiceTest {
     private Usuario novoUsuario(String nome, String email, String senha) {
         return new Usuario(null, nome, email, senha, "SOLICITANTE");
     }
+
+    @Test
+    void deveListarTecnicosEmOrdemAlfabetica() {
+        java.util.List<Usuario> tecnicos = java.util.List.of(
+                new Usuario(1L, "Ana", "ana@teste.com", "hash", "TECNICO"));
+        when(usuarioRepository.findByPerfilOrderByNomeAsc("TECNICO")).thenReturn(tecnicos);
+
+        assertSame(tecnicos, usuarioService.listarTecnicos());
+    }
 }

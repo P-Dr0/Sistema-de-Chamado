@@ -48,6 +48,11 @@ public class UsuarioService {
         return usuarioRepository.findByEmail(email.trim().toLowerCase(Locale.ROOT));
     }
 
+    /** Usuários com perfil TECNICO, em ordem alfabética. */
+    public List<Usuario> listarTecnicos() {
+        return usuarioRepository.findByPerfilOrderByNomeAsc("TECNICO");
+    }
+
     public List<Usuario> listarTodos() {
         return usuarioRepository.findAllByOrderByNomeAsc();
     }

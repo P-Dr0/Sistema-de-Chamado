@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/P-Dr0/Sistema-de-Chamado/actions/workflows/ci.yml/badge.svg)](https://github.com/P-Dr0/Sistema-de-Chamado/actions/workflows/ci.yml)
 
-Aplicação web para registrar e acompanhar chamados de manutenção: usuários com perfis, locais, equipamentos, abertura e consulta de chamados, e um dashboard com indicadores.
+Aplicação web para registrar e acompanhar chamados de manutenção: usuários com perfis, locais, equipamentos, abertura, atendimento e histórico de chamados, em páginas com menu lateral.
 
 Este repositório é um **fork pessoal** de Pedro Henrique dos Santos Araujo, criado para continuar evoluindo o projeto depois da entrega. O sistema foi desenvolvido em grupo na disciplina **C14 – Engenharia de Software** do INATEL; o repositório original é [C14-Inatel-2026-2/Sistema-de-Chamado](https://github.com/C14-Inatel-2026-2/Sistema-de-Chamado).
 
@@ -32,11 +32,11 @@ A documentação da entrega (backlog, requisitos, refactorings, uso de IA) está
 | Funcionalidade | Situação |
 |---|---|
 | Login com Spring Security e cadastro de usuários (perfis `ADMIN`, `TECNICO`, `SOLICITANTE`) | Telas Thymeleaf; só o administrador cadastra usuários; botão "Entrar como visitante" |
-| Abertura e consulta de chamados | API REST e dashboard |
-| Cadastro e listagem de locais e equipamentos | API REST e dashboard |
-| Dashboard com totais por status e prioridade e chamados recentes | `/` e `/dashboard` |
-| Atendimento técnico: atribuição de técnico, fluxo de status (`ABERTO → EM_ANDAMENTO → RESOLVIDO → FECHADO`) e lista de chamados do técnico | API REST (ainda sem tela no dashboard) |
-| Histórico de alterações (quem mudou o status e quando) e filtros de chamados | API REST (ainda sem tela no dashboard) |
+| Início com totais por status e prioridade e chamados recentes | `/` |
+| Abertura de chamados (com local e equipamento) e lista com busca e filtros | `/chamados/novo`, `/chamados` e API |
+| Página de cada chamado com dados, histórico e ações de atendimento por perfil | `/chamados/{id}` e API |
+| Atendimento técnico: atribuição de técnico, fluxo de status (`ABERTO → EM_ANDAMENTO → RESOLVIDO → FECHADO`) e quadro do técnico | `/atendimentos` e API |
+| Cadastro e listagem de locais e equipamentos | `/locais`, `/equipamentos` e API |
 
 ---
 
@@ -62,9 +62,11 @@ Depois acesse:
 
 | Página | URL |
 |---|---|
-| Dashboard | http://localhost:8080/ |
+| Início | http://localhost:8080/ |
+| Chamados | http://localhost:8080/chamados |
 | Login | http://localhost:8080/usuarios/login |
-| Usuários (somente `ADMIN`) | http://localhost:8080/usuarios |
+
+As demais páginas (novo chamado, meus atendimentos, locais, equipamentos, usuários) ficam no menu lateral, conforme o perfil.
 
 ### Configuração
 
@@ -94,39 +96,42 @@ A autenticação usa **Spring Security** com login por formulário (`/usuarios/l
 
 | Recurso | Quem acessa |
 |---|---|
-| Dashboard (`/`, `/dashboard`) e consultas (`GET /chamados`, `/chamados/{id}/historico`, `/locais`, `/equipamentos`) | Público |
-| Abrir chamado (`POST /chamados`) | Qualquer usuário logado |
-| Chamados atribuídos a mim (`GET /chamados/atribuidos`) | `TECNICO` |
-| Alterar status (`PATCH /chamados/{id}/status`) | `TECNICO` (só os chamados dele) e `ADMIN` |
-| Atribuir técnico (`PATCH /chamados/{id}/tecnico`) | `ADMIN` |
+| Páginas de consulta (`/`, `/chamados`, `/chamados/{id}`, `/locais`, `/equipamentos`) e consultas da API (`GET /api/...`) | Público |
+| Novo chamado (`/chamados/novo`, `POST /api/chamados`) | Qualquer usuário logado |
+| Meus atendimentos (`/atendimentos`, `GET /api/chamados/atribuidos`) | `TECNICO` |
+| Alterar status (`PATCH /api/chamados/{id}/status`) | `TECNICO` (só os chamados dele) e `ADMIN` |
+| Atribuir técnico (`PATCH /api/chamados/{id}/tecnico`, `GET /api/tecnicos`) | `ADMIN` |
 | Cadastrar locais e equipamentos | `ADMIN` |
 | Usuários (`/usuarios/**`) | `ADMIN` |
 
 A conta de demonstração (`visitante@chamados.com` / `visitante`, perfil `SOLICITANTE`) é criada na inicialização e pode abrir chamados, mas não administra nada.
 
-Na API, quem não está logado recebe `401`; quem não tem o perfil necessário recebe `403`. Requisições `POST` precisam do token CSRF (o dashboard já envia).
+Na API, quem não está logado recebe `401`; nas páginas, é redirecionado para o login. Quem não tem o perfil necessário recebe `403`. Requisições `POST` e `PATCH` precisam do token CSRF (as páginas já enviam).
 
 ---
 
 ## API
 
+A API REST fica em `/api`; as páginas usam os mesmos endpoints com `fetch`.
+
 | Método | Rota | Descrição |
 |---|---|---|
-| `POST` | `/chamados` | Abre um chamado (`201`). Título, descrição e prioridade (`BAIXA`, `MEDIA`, `ALTA`) são obrigatórios |
-| `GET` | `/chamados` | Lista os chamados. Filtros opcionais e combináveis: `?status=ABERTO`, `?prioridade=ALTA`, `?tecnicoId=3` (lista vazia se nada corresponder; valor inválido → `400`) |
-| `GET` | `/chamados/{id}` | Consulta um chamado (`404` se não existir) |
-| `GET` | `/chamados/{id}/historico` | Mudanças de status em ordem cronológica: status anterior e novo, data, nome e perfil do responsável (sem e-mail) |
-| `GET` | `/chamados/atribuidos` | Chamados atribuídos ao técnico logado, do mais recente ao mais antigo |
-| `PATCH` | `/chamados/{id}/tecnico` | Atribui um técnico: `{"tecnicoId": 3}`. Não vale para chamados resolvidos ou fechados |
-| `PATCH` | `/chamados/{id}/status` | Avança o status: `{"status": "EM_ANDAMENTO"}`. Só a próxima etapa do fluxo é aceita |
-| `POST` | `/locais` | Cadastra um local. Nome obrigatório e único (sem diferenciar maiúsculas); `400` com a mensagem do erro |
-| `GET` | `/locais` | Lista os locais em ordem alfabética |
-| `POST` | `/equipamentos` | Cadastra um equipamento. Nome, número de série e um local existente são obrigatórios; `400` com a mensagem do erro |
-| `GET` | `/equipamentos` | Lista os equipamentos |
+| `POST` | `/api/chamados` | Abre um chamado (`201`). Título, descrição e prioridade (`BAIXA`, `MEDIA`, `ALTA`) são obrigatórios |
+| `GET` | `/api/chamados` | Lista os chamados. Filtros opcionais e combináveis: `?status=ABERTO`, `?prioridade=ALTA`, `?tecnicoId=3` (lista vazia se nada corresponder; valor inválido → `400`) |
+| `GET` | `/api/chamados/{id}` | Consulta um chamado (`404` se não existir) |
+| `GET` | `/api/chamados/{id}/historico` | Mudanças de status em ordem cronológica: status anterior e novo, data, nome e perfil do responsável (sem e-mail) |
+| `GET` | `/api/chamados/atribuidos` | Chamados atribuídos ao técnico logado, do mais recente ao mais antigo |
+| `PATCH` | `/api/chamados/{id}/tecnico` | Atribui um técnico: `{"tecnicoId": 3}`. Não vale para chamados resolvidos ou fechados |
+| `PATCH` | `/api/chamados/{id}/status` | Avança o status: `{"status": "EM_ANDAMENTO"}`. Só a próxima etapa do fluxo é aceita |
+| `POST` | `/api/locais` | Cadastra um local. Nome obrigatório e único (sem diferenciar maiúsculas); `400` com a mensagem do erro |
+| `GET` | `/api/locais` | Lista os locais em ordem alfabética |
+| `GET` | `/api/tecnicos` | Técnicos (id e nome) para a atribuição; somente `ADMIN` |
+| `POST` | `/api/equipamentos` | Cadastra um equipamento. Nome, número de série e um local existente são obrigatórios; `400` com a mensagem do erro |
+| `GET` | `/api/equipamentos` | Lista os equipamentos |
 
 Regras do atendimento: o técnico só altera chamados atribuídos a ele e, ao iniciar um chamado sem técnico, assume o chamado; o administrador altera qualquer chamado, mas só inicia o atendimento se houver técnico atribuído. Os erros voltam como texto: `400` (dados ou transição inválidos), `403` (chamado de outro técnico) e `404` (chamado inexistente).
 
-Os vínculos do chamado com solicitante, local e equipamento são opcionais e usam o ID de registros existentes; um ID inexistente retorna `400`. Como a escrita exige login e token CSRF, a forma mais simples de testar é pelo dashboard. Exemplo do corpo de abertura de chamado:
+Os vínculos do chamado com solicitante, local e equipamento são opcionais e usam o ID de registros existentes; um ID inexistente retorna `400`. Como a escrita exige login e token CSRF, a forma mais simples de testar é pelas páginas. Exemplo do corpo de abertura de chamado:
 
 ```json
 {"titulo": "Projetor não liga", "descricao": "Sem imagem", "prioridade": "ALTA", "local": {"id": 1}}
@@ -140,12 +145,12 @@ Os vínculos do chamado com solicitante, local e equipamento são opcionais e us
 ./mvnw test
 ```
 
-São **221 testes**:
+São **238 testes**:
 
 - **unitários** (JUnit 5 e Mockito), que testam services, models e controllers isoladamente;
-- **de integração** (`src/test/java/.../integracao`), que sobem a aplicação com `@SpringBootTest` e fazem requisições HTTP simuladas com `MockMvc` contra o H2 em memória. Eles cobrem a API de chamados, locais e equipamentos, o login (inclusive o de visitante), a matriz de acesso, o CSRF, o fluxo de atendimento técnico, o histórico, os filtros e a renderização do dashboard. Cada teste roda em uma transação desfeita ao final.
+- **de integração** (`src/test/java/.../integracao`), que sobem a aplicação com `@SpringBootTest` e fazem requisições HTTP simuladas com `MockMvc` contra o H2 em memória. Eles cobrem a API de chamados, locais e equipamentos, o login (inclusive o de visitante), a matriz de acesso, o CSRF, o fluxo de atendimento técnico, o histórico, os filtros e o acesso e o conteúdo de cada página por perfil. Cada teste roda em uma transação desfeita ao final.
 
-Cobertura atual: cerca de 95% das linhas e 82% dos branches.
+Cobertura atual: cerca de 96% das linhas e 82% dos branches. O JavaScript das páginas não tem testes automatizados.
 
 O relatório de cobertura do JaCoCo fica em `target/site/jacoco/index.html` depois de:
 
@@ -160,13 +165,13 @@ O relatório de cobertura do JaCoCo fica em `target/site/jacoco/index.html` depo
 ```text
 src/main/java/br/inatel/chamados/
 ├── config/       # Spring Security, BCrypt, criação do administrador e da conta de visitante
-├── controller/   # REST (chamados, locais, equipamentos) e páginas (dashboard, usuários)
+├── controller/   # API REST em /api e páginas (PaginaController, TelasController, UsuarioController)
 ├── model/        # entidades JPA e enums (Perfil, Prioridade, StatusChamado)
 ├── repository/   # interfaces JpaRepository
 └── service/      # regras de negócio
 src/main/resources/
-├── templates/    # dashboard.html, login.html, usuarios.html, usuario-form.html
-├── static/       # css/ (dashboard, style, usuarios) e js/dashboard.js
+├── templates/    # fragments/layout.html (head e menu lateral) e uma página por tela
+├── static/       # css/app.css e js/ (app.js comum e um script por página)
 └── application.properties
 ```
 
@@ -202,7 +207,6 @@ O backlog foi organizado no Jira em User Stories com critérios de aceite, uma p
 
 - Dados em memória (H2), perdidos a cada reinício.
 - O `GET /chamados` público mostra nome e e-mail do solicitante (dados de demonstração; DTOs vão resolver).
-- Atendimento técnico, histórico e filtros só têm API; a tela no dashboard vem com as melhorias de UI/UX.
 - O JSON dos chamados devolve as entidades JPA diretamente (sem DTOs).
 
 ---
@@ -210,5 +214,5 @@ O backlog foi organizado no Jira em User Stories com critérios de aceite, uma p
 ## Próximos passos
 
 1. DTOs nas respostas da API.
-2. Melhorias de UI/UX no dashboard.
+2. Medir acessibilidade e desempenho com Lighthouse e testar o JavaScript das páginas.
 3. Banco persistente (PostgreSQL) com migrações.

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<!--
+    Layout comum das páginas: <head> e menu lateral.
+    Uso:  <head th:replace="~{fragments/layout :: head('Chamados')}"></head>
+          <div th:replace="~{fragments/layout :: menu('chamados')}"></div>
+-->
+
+<head th:fragment="head(titulo)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${titulo} + ' · Sistema de Chamados'">Sistema de Chamados</title>
+    <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+    <meta name="usuario-perfil" th:if="${usuarioLogado}" th:content="${usuarioLogado.perfil}">
+    <meta name="usuario-id" th:if="${usuarioLogado != null and usuarioLogado.id != null}"
+          th:content="${usuarioLogado.id}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}"></script>
+</head>
+
+<body>
+
+<div th:fragment="menu(ativo)" class="navegacao">
+
+    <a class="pular-conteudo" href="#conteudo">Pular para o conteúdo</a>
+
+    <header class="topo-mobile">
+        <button type="button" class="botao-menu" id="abrirMenu"
+                aria-controls="menuLateral" aria-expanded="false">
+            <span aria-hidden="true">☰</span> Menu
+        </button>
+        <a class="marca" th:href="@{/}"><span class="marca-icone" aria-hidden="true">SC</span>Chamados</a>
+    </header>
+
+    <aside class="menu-lateral" id="menuLateral">
+        <a class="marca" th:href="@{/}"><span class="marca-icone" aria-hidden="true">SC</span>Chamados</a>
+
+        <nav aria-label="Menu principal">
+            <ul>
+                <li><a th:href="@{/}" th:aria-current="${ativo == 'inicio'} ? 'page'">Início</a></li>
+                <li><a th:href="@{/chamados}" th:aria-current="${ativo == 'chamados'} ? 'page'">Chamados</a></li>
+                <li th:if="${usuarioLogado}">
+                    <a th:href="@{/chamados/novo}" th:aria-current="${ativo == 'novo'} ? 'page'">Novo chamado</a>
+                </li>
+                <li th:if="${usuarioLogado != null and usuarioLogado.tecnico}">
+                    <a th:href="@{/atendimentos}" th:aria-current="${ativo == 'atendimentos'} ? 'page'">Meus atendimentos</a>
+                </li>
+            </ul>
+
+            <p class="menu-grupo">Cadastros</p>
+            <ul>
+                <li><a th:href="@{/locais}" th:aria-current="${ativo == 'locais'} ? 'page'">Locais</a></li>
+                <li><a th:href="@{/equipamentos}" th:aria-current="${ativo == 'equipamentos'} ? 'page'">Equipamentos</a></li>
+                <li th:if="${usuarioLogado != null and usuarioLogado.admin}">
+                    <a th:href="@{/usuarios}" th:aria-current="${ativo == 'usuarios'} ? 'page'">Usuários</a>
+                </li>
+            </ul>
+        </nav>
+
+        <div class="menu-rodape">
+            <div class="usuario" th:if="${usuarioLogado}">
+                <span class="avatar" aria-hidden="true" th:text="${usuarioLogado.inicial}">A</span>
+                <div class="usuario-dados">
+                    <strong th:text="${usuarioLogado.nome}">Nome</strong>
+                    <small th:text="${usuarioLogado.perfilRotulo}">Perfil</small>
+                </div>
+                <form th:action="@{/usuarios/logout}" method="post">
+                    <button type="submit" class="botao-sair">Sair</button>
+                </form>
+            </div>
+            <div th:unless="${usuarioLogado}">
+                <p class="menu-convite">Você está apenas visualizando.</p>
+                <a class="botao botao-primario largura-total" th:href="@{/usuarios/login}">Entrar</a>
+            </div>
+        </div>
+    </aside>
+
+    <div class="menu-fundo" id="fundoMenu" hidden></div>
+</div>
+
+</body>
+</html>

@@ -16,7 +16,7 @@ class PaginaIntegracaoTest extends IntegracaoTest {
             mockMvc.perform(get(rota))
                     .andExpect(status().isOk())
                     .andExpect(view().name("dashboard"))
-                    .andExpect(content().string(containsString("Sistema de Chamados de Manutenção")));
+                    .andExpect(content().string(containsString("Visão geral")));
         }
     }
 

@@ -12,47 +12,61 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 
 /**
- * Regras de acesso da aplicação.
+ * Regras de acesso. Projeto de portfólio: ver é público, alterar exige login.
  *
+ * <p>Páginas</p>
  * <ul>
- *   <li>Público: dashboard, consultas (GET) da API, tela de login e arquivos estáticos.</li>
- *   <li>Qualquer usuário logado: abrir chamado.</li>
- *   <li>TECNICO: listar os chamados atribuídos a ele.</li>
- *   <li>TECNICO e ADMIN: alterar o status (as regras de qual técnico ficam no AtendimentoService).</li>
- *   <li>ADMIN: atribuir técnico e cadastrar locais, equipamentos e usuários.</li>
+ *   <li>Públicas: início, lista e detalhe de chamados, locais e equipamentos.</li>
+ *   <li>Logado: novo chamado. TECNICO: meus atendimentos. ADMIN: usuários.</li>
  * </ul>
  *
- * O login usa a tela própria em /usuarios/login (campos "email" e "senha").
- * Na API, quem não está logado recebe 401 em vez de ser redirecionado para a tela de login.
+ * <p>API (/api)</p>
+ * <ul>
+ *   <li>Consultas (GET) públicas, exceto chamados atribuídos (TECNICO) e técnicos (ADMIN).</li>
+ *   <li>Abrir chamado: logado. Status: TECNICO e ADMIN (qual técnico, no AtendimentoService).</li>
+ *   <li>Atribuir técnico, cadastrar locais e equipamentos: ADMIN.</li>
+ * </ul>
+ *
+ * Sem login, a API responde 401 e as páginas redirecionam para /usuarios/login.
  */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
-    private static final String[] ROTAS_DA_API = {"/chamados", "/locais", "/equipamentos"};
-
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(acesso -> acesso
+                        // arquivos estáticos, login e página de erro
                         .requestMatchers("/usuarios/login", "/css/**", "/js/**", "/favicon.ico", "/error")
                         .permitAll()
-                        // Atendimento técnico: precisa vir antes do GET público de /chamados/*
-                        .requestMatchers(HttpMethod.GET, "/chamados/atribuidos").hasRole("TECNICO")
-                        .requestMatchers(HttpMethod.PATCH, "/chamados/*/tecnico").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PATCH, "/chamados/*/status").hasAnyRole("TECNICO", "ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/", "/dashboard",
-                                "/chamados", "/chamados/*", "/chamados/*/historico", "/locais", "/equipamentos")
+
+                        // API: regras específicas antes das consultas públicas
+                        .requestMatchers(HttpMethod.GET, "/api/chamados/atribuidos").hasRole("TECNICO")
+                        .requestMatchers(HttpMethod.GET, "/api/tecnicos").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/chamados/*/tecnico").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/chamados/*/status").hasAnyRole("TECNICO", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/locais", "/api/equipamentos").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/chamados").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/chamados", "/api/chamados/*",
+                                "/api/chamados/*/historico", "/api/locais", "/api/equipamentos")
                         .permitAll()
-                        .requestMatchers(HttpMethod.POST, "/locais", "/equipamentos").hasRole("ADMIN")
+
+                        // páginas: novo chamado antes do detalhe público (/chamados/*)
+                        .requestMatchers(HttpMethod.GET, "/chamados/novo").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/atendimentos").hasRole("TECNICO")
+                        .requestMatchers(HttpMethod.GET, "/", "/dashboard", "/chamados", "/chamados/*",
+                                "/locais", "/equipamentos")
+                        .permitAll()
                         .requestMatchers("/usuarios", "/usuarios/**").hasRole("ADMIN")
+
                         .anyRequest().authenticated())
                 .formLogin(login -> login
                         .loginPage("/usuarios/login")
                         .loginProcessingUrl("/usuarios/login")
                         .usernameParameter("email")
                         .passwordParameter("senha")
-                        .defaultSuccessUrl("/dashboard")
+                        .defaultSuccessUrl("/")
                         .failureUrl("/usuarios/login?erro")
                         .permitAll())
                 .logout(logout -> logout
@@ -62,20 +76,15 @@ public class SecurityConfig {
                 .exceptionHandling(erros -> erros
                         .defaultAuthenticationEntryPointFor(
                                 new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
-                                SecurityConfig::ehRotaDaApi)
+                                SecurityConfig::ehApi)
                         .defaultAuthenticationEntryPointFor(
                                 new LoginUrlAuthenticationEntryPoint("/usuarios/login"),
-                                request -> !ehRotaDaApi(request)));
+                                request -> !ehApi(request)));
         return http.build();
     }
 
-    private static boolean ehRotaDaApi(HttpServletRequest request) {
+    private static boolean ehApi(HttpServletRequest request) {
         String caminho = request.getRequestURI().substring(request.getContextPath().length());
-        for (String rota : ROTAS_DA_API) {
-            if (caminho.equals(rota) || caminho.startsWith(rota + "/")) {
-                return true;
-            }
-        }
-        return false;
+        return caminho.startsWith("/api/");
     }
 }

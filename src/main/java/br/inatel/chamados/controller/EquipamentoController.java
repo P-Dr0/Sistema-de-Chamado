@@ -12,7 +12,7 @@ import br.inatel.chamados.model.Equipamento;
 import br.inatel.chamados.service.EquipamentoService;
 
 @RestController
-@RequestMapping("/equipamentos")
+@RequestMapping("/api/equipamentos")
 public class EquipamentoController {
 
     private final EquipamentoService equipamentoService;

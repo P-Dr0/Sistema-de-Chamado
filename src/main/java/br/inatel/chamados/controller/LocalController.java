@@ -15,7 +15,7 @@ import br.inatel.chamados.model.Local;
 import br.inatel.chamados.service.LocalService;
 
 @RestController
-@RequestMapping("/locais")
+@RequestMapping("/api/locais")
 public class LocalController {
 
     private final LocalService localService;

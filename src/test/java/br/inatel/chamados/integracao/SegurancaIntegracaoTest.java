@@ -17,45 +17,45 @@ class SegurancaIntegracaoTest extends IntegracaoTest {
 
     @Test
     void dashboardEConsultasSaoPublicos() throws Exception {
-        for (String rota : new String[]{"/", "/dashboard", "/chamados", "/locais", "/equipamentos"}) {
+        for (String rota : new String[]{"/", "/dashboard", "/api/chamados", "/api/locais", "/api/equipamentos"}) {
             mockMvc.perform(get(rota)).andExpect(status().isOk());
         }
-        mockMvc.perform(get("/chamados/9999")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/chamados/9999")).andExpect(status().isNotFound());
     }
 
     @Test
     void abrirChamadoSemLoginRetorna401() throws Exception {
-        mockMvc.perform(post("/chamados").with(csrf())
+        mockMvc.perform(post("/api/chamados").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(CHAMADO))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void cadastrosSemLoginRetornam401() throws Exception {
-        mockMvc.perform(post("/locais").with(csrf())
+        mockMvc.perform(post("/api/locais").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"nome\": \"Sala\"}"))
                 .andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/equipamentos").with(csrf())
+        mockMvc.perform(post("/api/equipamentos").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void qualquerPerfilLogadoPodeAbrirChamado() throws Exception {
-        mockMvc.perform(post("/chamados").with(comoSolicitante()).with(csrf())
+        mockMvc.perform(post("/api/chamados").with(comoSolicitante()).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(CHAMADO))
                 .andExpect(status().isCreated());
-        mockMvc.perform(post("/chamados").with(comoTecnico()).with(csrf())
+        mockMvc.perform(post("/api/chamados").with(comoTecnico()).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(CHAMADO))
                 .andExpect(status().isCreated());
-        mockMvc.perform(post("/chamados").with(comoAdmin()).with(csrf())
+        mockMvc.perform(post("/api/chamados").with(comoAdmin()).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(CHAMADO))
                 .andExpect(status().isCreated());
     }
 
     @Test
     void postSemTokenCsrfERecusadoMesmoLogado() throws Exception {
-        mockMvc.perform(post("/chamados").with(comoSolicitante())
+        mockMvc.perform(post("/api/chamados").with(comoSolicitante())
                         .contentType(MediaType.APPLICATION_JSON).content(CHAMADO))
                 .andExpect(status().isForbidden());
     }
@@ -64,10 +64,10 @@ class SegurancaIntegracaoTest extends IntegracaoTest {
     void solicitanteETecnicoNaoCadastramLocaisNemEquipamentos() throws Exception {
         for (var perfil : new org.springframework.test.web.servlet.request.RequestPostProcessor[]{
                 comoSolicitante(), comoTecnico()}) {
-            mockMvc.perform(post("/locais").with(perfil).with(csrf())
+            mockMvc.perform(post("/api/locais").with(perfil).with(csrf())
                             .contentType(MediaType.APPLICATION_JSON).content("{\"nome\": \"Sala\"}"))
                     .andExpect(status().isForbidden());
-            mockMvc.perform(post("/equipamentos").with(perfil).with(csrf())
+            mockMvc.perform(post("/api/equipamentos").with(perfil).with(csrf())
                             .contentType(MediaType.APPLICATION_JSON).content("{}"))
                     .andExpect(status().isForbidden());
         }
@@ -75,7 +75,7 @@ class SegurancaIntegracaoTest extends IntegracaoTest {
 
     @Test
     void administradorCadastraLocal() throws Exception {
-        mockMvc.perform(post("/locais").with(comoAdmin()).with(csrf())
+        mockMvc.perform(post("/api/locais").with(comoAdmin()).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"nome\": \"Sala 1\"}"))
                 .andExpect(status().isOk());
     }

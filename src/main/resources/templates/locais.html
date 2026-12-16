@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Locais')}"></head>
+<body>
+<div class="layout">
+    <div th:replace="~{fragments/layout :: menu('locais')}"></div>
+
+    <main class="conteudo" id="conteudo">
+        <header class="cabecalho-pagina">
+            <div>
+                <h1>Locais</h1>
+                <p>Salas, laboratórios e outros ambientes onde ficam os equipamentos.</p>
+            </div>
+        </header>
+
+        <div class="grade-2">
+            <section class="cartao">
+                <p class="contagem" id="contagemLocais" role="status" aria-live="polite"></p>
+                <div class="tabela-rolavel">
+                    <table class="tabela">
+                        <caption class="sr-only">Locais cadastrados</caption>
+                        <thead>
+                        <tr><th scope="col">Nº</th><th scope="col">Nome</th><th scope="col">Equipamentos</th></tr>
+                        </thead>
+                        <tbody id="listaLocais"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="cartao" aria-labelledby="tituloNovoLocal"
+                     th:if="${usuarioLogado != null and usuarioLogado.admin}">
+                <h2 id="tituloNovoLocal" class="cartao-cabecalho">Novo local</h2>
+                <div id="avisoLocal" role="status" aria-live="polite" hidden></div>
+                <form id="formLocal" novalidate>
+                    <div class="campo">
+                        <label for="nomeLocal">Nome</label>
+                        <input id="nomeLocal" class="entrada" maxlength="120" required
+                               placeholder="Ex.: Laboratório 3" aria-describedby="erroNomeLocal">
+                        <span class="erro-campo" id="erroNomeLocal"></span>
+                    </div>
+                    <button type="submit" class="botao botao-primario largura-total">Cadastrar local</button>
+                </form>
+            </section>
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/locais.js}"></script>
+</body>
+</html>

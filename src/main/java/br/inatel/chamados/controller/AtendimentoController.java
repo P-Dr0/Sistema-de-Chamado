@@ -17,7 +17,7 @@ import java.util.List;
 
 /** Endpoints do atendimento técnico (US03). As permissões por perfil estão no SecurityConfig. */
 @RestController
-@RequestMapping("/chamados")
+@RequestMapping("/api/chamados")
 public class AtendimentoController {
 
     private final AtendimentoService atendimentoService;

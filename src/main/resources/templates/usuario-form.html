@@ -1,46 +1,57 @@
 <!DOCTYPE html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Novo usuário | Sistema de Chamados</title>
-    <link rel="stylesheet" th:href="@{/css/usuarios.css}">
-</head>
+<head th:replace="~{fragments/layout :: head('Novo usuário')}"></head>
 <body>
-<main class="container auth-container">
-    <section class="card auth-card">
-        <h1>Criar conta</h1>
-        <p class="subtitle">Preencha os dados do novo usuário.</p>
+<div class="layout">
+    <div th:replace="~{fragments/layout :: menu('usuarios')}"></div>
 
-        <div class="alert alert-error" th:if="${erro}" th:text="${erro}"></div>
+    <main class="conteudo" id="conteudo">
+        <header class="cabecalho-pagina">
+            <div>
+                <p class="trilha"><a th:href="@{/usuarios}">Usuários</a> / Novo</p>
+                <h1>Novo usuário</h1>
+            </div>
+        </header>
 
-        <form th:action="@{/usuarios}" th:object="${usuario}" method="post">
-            <label for="nome">Nome</label>
-            <input id="nome" type="text" th:field="*{nome}" required maxlength="120">
-            <small class="field-error" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></small>
+        <section class="cartao formulario-estreito">
+            <div class="aviso aviso-erro" role="alert" th:if="${erro}" th:text="${erro}"></div>
 
-            <label for="email">E-mail</label>
-            <input id="email" type="email" th:field="*{email}" required maxlength="160" autocomplete="email">
-            <small class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></small>
-
-            <label for="senha">Senha</label>
-            <input id="senha" type="password" th:field="*{senha}" required minlength="6" autocomplete="new-password">
-            <small class="field-error" th:if="${#fields.hasErrors('senha')}" th:errors="*{senha}"></small>
-
-            <label for="perfil">Perfil</label>
-            <select id="perfil" th:field="*{perfil}" required>
-                <option value="" disabled>Selecione um perfil</option>
-                <option th:each="perfilOpcao : ${perfis}"
-                        th:value="${perfilOpcao}"
-                        th:text="${perfilOpcao}"></option>
-            </select>
-            <small class="field-error" th:if="${#fields.hasErrors('perfil')}" th:errors="*{perfil}"></small>
-
-            <button class="button" type="submit">Cadastrar usuário</button>
-        </form>
-
-        <p class="form-footer"><a th:href="@{/usuarios/login}">Voltar para o login</a></p>
-    </section>
-</main>
+            <form th:action="@{/usuarios}" th:object="${usuario}" method="post">
+                <div class="campo">
+                    <label for="nome">Nome</label>
+                    <input id="nome" class="entrada" type="text" th:field="*{nome}" required maxlength="120">
+                    <small class="erro-campo" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></small>
+                </div>
+                <div class="campo">
+                    <label for="email">E-mail</label>
+                    <input id="email" class="entrada" type="email" th:field="*{email}" required maxlength="160" autocomplete="off">
+                    <small class="erro-campo" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></small>
+                </div>
+                <div class="linha-campos">
+                    <div class="campo">
+                        <label for="senha">Senha</label>
+                        <input id="senha" class="entrada" type="password" th:field="*{senha}" required minlength="6"
+                               autocomplete="new-password" aria-describedby="ajudaSenha">
+                        <span class="ajuda" id="ajudaSenha">Mínimo de 6 caracteres.</span>
+                        <small class="erro-campo" th:if="${#fields.hasErrors('senha')}" th:errors="*{senha}"></small>
+                    </div>
+                    <div class="campo">
+                        <label for="perfil">Perfil</label>
+                        <select id="perfil" class="entrada" th:field="*{perfil}" required>
+                            <option value="" disabled>Selecione</option>
+                            <option th:each="perfilOpcao : ${perfis}" th:value="${perfilOpcao}"
+                                    th:text="${perfilOpcao == 'ADMIN'} ? 'Administrador' : (${perfilOpcao == 'TECNICO'} ? 'Técnico' : 'Solicitante')"></option>
+                        </select>
+                        <small class="erro-campo" th:if="${#fields.hasErrors('perfil')}" th:errors="*{perfil}"></small>
+                    </div>
+                </div>
+                <div class="acoes-formulario">
+                    <a class="botao botao-secundario" th:href="@{/usuarios}">Cancelar</a>
+                    <button class="botao botao-primario" type="submit">Cadastrar usuário</button>
+                </div>
+            </form>
+        </section>
+    </main>
+</div>
 </body>
 </html>

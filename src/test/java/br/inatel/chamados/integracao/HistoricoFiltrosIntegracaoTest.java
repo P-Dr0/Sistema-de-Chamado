@@ -50,7 +50,7 @@ class HistoricoFiltrosIntegracaoTest extends IntegracaoTest {
     }
 
     private void mudarStatus(Long id, String status, Usuario quem) throws Exception {
-        mockMvc.perform(patch("/chamados/" + id + "/status").with(logadoComo(quem)).with(csrf())
+        mockMvc.perform(patch("/api/chamados/" + id + "/status").with(logadoComo(quem)).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\": \"" + status + "\"}"))
                 .andExpect(status().isOk());
@@ -65,7 +65,7 @@ class HistoricoFiltrosIntegracaoTest extends IntegracaoTest {
         mudarStatus(chamado.getId(), "EM_ANDAMENTO", tecnico);
         mudarStatus(chamado.getId(), "RESOLVIDO", tecnico);
 
-        mockMvc.perform(get("/chamados/" + chamado.getId() + "/historico"))
+        mockMvc.perform(get("/api/chamados/" + chamado.getId() + "/historico"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].statusAnterior").value("ABERTO"))
@@ -82,7 +82,7 @@ class HistoricoFiltrosIntegracaoTest extends IntegracaoTest {
         Chamado chamado = chamado("Projetor", Prioridade.ALTA, StatusChamado.ABERTO, null);
         mudarStatus(chamado.getId(), "EM_ANDAMENTO", tecnico);
 
-        mockMvc.perform(get("/chamados/" + chamado.getId() + "/historico"))
+        mockMvc.perform(get("/api/chamados/" + chamado.getId() + "/historico"))
                 .andExpect(content().string(not(containsString("felipe@teste.com"))))
                 .andExpect(content().string(not(containsString("senha"))))
                 .andExpect(jsonPath("$[0].chamado").doesNotExist());
@@ -92,12 +92,12 @@ class HistoricoFiltrosIntegracaoTest extends IntegracaoTest {
     void transicaoRecusadaNaoEntraNoHistorico() throws Exception {
         Chamado chamado = chamado("Projetor", Prioridade.ALTA, StatusChamado.ABERTO, tecnico);
 
-        mockMvc.perform(patch("/chamados/" + chamado.getId() + "/status").with(logadoComo(tecnico)).with(csrf())
+        mockMvc.perform(patch("/api/chamados/" + chamado.getId() + "/status").with(logadoComo(tecnico)).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\": \"FECHADO\"}"))
                 .andExpect(status().isBadRequest());
 
-        mockMvc.perform(get("/chamados/" + chamado.getId() + "/historico"))
+        mockMvc.perform(get("/api/chamados/" + chamado.getId() + "/historico"))
                 .andExpect(jsonPath("$.length()").value(0));
     }
 
@@ -105,14 +105,14 @@ class HistoricoFiltrosIntegracaoTest extends IntegracaoTest {
     void historicoDeChamadoSemAlteracoesEVazio() throws Exception {
         Chamado chamado = chamado("Projetor", Prioridade.ALTA, StatusChamado.ABERTO, null);
 
-        mockMvc.perform(get("/chamados/" + chamado.getId() + "/historico"))
+        mockMvc.perform(get("/api/chamados/" + chamado.getId() + "/historico"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test
     void historicoDeChamadoInexistenteDa404() throws Exception {
-        mockMvc.perform(get("/chamados/9999/historico"))
+        mockMvc.perform(get("/api/chamados/9999/historico"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().string("Chamado não encontrado com id: 9999"));
     }
@@ -121,7 +121,7 @@ class HistoricoFiltrosIntegracaoTest extends IntegracaoTest {
     void historicoEPublico() throws Exception {
         Chamado chamado = chamado("Projetor", Prioridade.ALTA, StatusChamado.ABERTO, null);
 
-        mockMvc.perform(get("/chamados/" + chamado.getId() + "/historico")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/chamados/" + chamado.getId() + "/historico")).andExpect(status().isOk());
     }
 
     // ---------- filtros ----------
@@ -137,7 +137,7 @@ class HistoricoFiltrosIntegracaoTest extends IntegracaoTest {
     void semFiltrosListaTodos() throws Exception {
         criarMassaParaFiltros();
 
-        mockMvc.perform(get("/chamados"))
+        mockMvc.perform(get("/api/chamados"))
                 .andExpect(jsonPath("$.length()").value(4));
     }
 
@@ -145,7 +145,7 @@ class HistoricoFiltrosIntegracaoTest extends IntegracaoTest {
     void filtraPorStatus() throws Exception {
         criarMassaParaFiltros();
 
-        mockMvc.perform(get("/chamados").param("status", "EM_ANDAMENTO"))
+        mockMvc.perform(get("/api/chamados").param("status", "EM_ANDAMENTO"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].titulo", containsInAnyOrder("Rede", "Impressora")));
     }
@@ -154,7 +154,7 @@ class HistoricoFiltrosIntegracaoTest extends IntegracaoTest {
     void filtraPorPrioridade() throws Exception {
         criarMassaParaFiltros();
 
-        mockMvc.perform(get("/chamados").param("prioridade", "ALTA"))
+        mockMvc.perform(get("/api/chamados").param("prioridade", "ALTA"))
                 .andExpect(jsonPath("$[*].titulo", containsInAnyOrder("Projetor", "Rede")));
     }
 
@@ -162,7 +162,7 @@ class HistoricoFiltrosIntegracaoTest extends IntegracaoTest {
     void filtraPorTecnico() throws Exception {
         criarMassaParaFiltros();
 
-        mockMvc.perform(get("/chamados").param("tecnicoId", tecnico.getId().toString()))
+        mockMvc.perform(get("/api/chamados").param("tecnicoId", tecnico.getId().toString()))
                 .andExpect(jsonPath("$[*].titulo", containsInAnyOrder("Rede", "Cadeira")));
     }
 
@@ -170,7 +170,7 @@ class HistoricoFiltrosIntegracaoTest extends IntegracaoTest {
     void combinaFiltros() throws Exception {
         criarMassaParaFiltros();
 
-        mockMvc.perform(get("/chamados")
+        mockMvc.perform(get("/api/chamados")
                         .param("status", "EM_ANDAMENTO")
                         .param("tecnicoId", tecnico.getId().toString()))
                 .andExpect(jsonPath("$.length()").value(1))
@@ -181,17 +181,17 @@ class HistoricoFiltrosIntegracaoTest extends IntegracaoTest {
     void filtroSemResultadoDevolveListaVazia() throws Exception {
         criarMassaParaFiltros();
 
-        mockMvc.perform(get("/chamados").param("status", "RESOLVIDO"))
+        mockMvc.perform(get("/api/chamados").param("status", "RESOLVIDO"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test
     void valorDeFiltroInvalidoDa400ComMensagem() throws Exception {
-        mockMvc.perform(get("/chamados").param("status", "CANCELADO"))
+        mockMvc.perform(get("/api/chamados").param("status", "CANCELADO"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string("Valor inválido para o parâmetro status: CANCELADO"));
-        mockMvc.perform(get("/chamados").param("tecnicoId", "abc"))
+        mockMvc.perform(get("/api/chamados").param("tecnicoId", "abc"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string("Valor inválido para o parâmetro tecnicoId: abc"));
     }

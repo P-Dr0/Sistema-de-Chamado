@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chamado #' + ${chamadoId})}"></head>
+<body>
+<div class="layout">
+    <div th:replace="~{fragments/layout :: menu('chamados')}"></div>
+
+    <main class="conteudo" id="conteudo" th:attr="data-chamado-id=${chamadoId}">
+        <header class="cabecalho-pagina">
+            <div>
+                <p class="trilha"><a th:href="@{/chamados}">Chamados</a> / <span th:text="'#' + ${chamadoId}">#1</span></p>
+                <div class="titulo-com-etiquetas">
+                    <h1 id="tituloChamado" th:text="'Chamado #' + ${chamadoId}">Chamado</h1>
+                    <span id="etiquetasChamado" class="titulo-com-etiquetas"></span>
+                </div>
+            </div>
+        </header>
+
+        <div id="avisoDetalhe" role="status" aria-live="polite" hidden></div>
+
+        <div class="grade-2">
+            <div class="coluna">
+                <section class="cartao" aria-labelledby="tituloDescricao">
+                    <h2 id="tituloDescricao" class="cartao-cabecalho">Descrição</h2>
+                    <p class="descricao carregando" id="descricao">Carregando…</p>
+                </section>
+
+                <section class="cartao" aria-labelledby="tituloHistorico">
+                    <h2 id="tituloHistorico" class="cartao-cabecalho">Histórico</h2>
+                    <div id="historico"><p class="carregando">Carregando…</p></div>
+                </section>
+            </div>
+
+            <div class="coluna">
+                <section class="cartao" aria-labelledby="tituloDetalhes">
+                    <h2 id="tituloDetalhes" class="cartao-cabecalho">Detalhes</h2>
+                    <dl class="detalhes" id="detalhes"></dl>
+                </section>
+
+                <section class="cartao" aria-labelledby="tituloAtendimento">
+                    <h2 id="tituloAtendimento" class="cartao-cabecalho">Atendimento</h2>
+                    <div class="acoes" id="acoes"><p class="carregando">Carregando…</p></div>
+                </section>
+            </div>
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/chamado-detalhe.js}"></script>
+</body>
+</html>

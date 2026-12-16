@@ -22,7 +22,7 @@ public class HistoricoController {
         this.consultaService = consultaService;
     }
 
-    @GetMapping("/chamados/{id}/historico")
+    @GetMapping("/api/chamados/{id}/historico")
     public List<HistoricoResponse> listar(@PathVariable Long id) {
         consultaService.buscarPorId(id); // 404 se o chamado não existir
         return historicoService.listarPorChamado(id).stream()
