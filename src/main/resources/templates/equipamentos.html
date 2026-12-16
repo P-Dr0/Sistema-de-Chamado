@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Equipamentos')}"></head>
+<body>
+<div class="layout">
+    <div th:replace="~{fragments/layout :: menu('equipamentos')}"></div>
+
+    <main class="conteudo" id="conteudo">
+        <header class="cabecalho-pagina">
+            <div>
+                <h1>Equipamentos</h1>
+                <p>Equipamentos que podem ser vinculados aos chamados.</p>
+            </div>
+        </header>
+
+        <div class="grade-2">
+            <section class="cartao">
+                <div class="filtros">
+                    <div class="campo">
+                        <label for="filtroLocal">Local</label>
+                        <select id="filtroLocal" class="entrada"><option value="">Todos</option></select>
+                    </div>
+                </div>
+                <p class="contagem" id="contagemEquipamentos" role="status" aria-live="polite"></p>
+                <div class="tabela-rolavel">
+                    <table class="tabela">
+                        <caption class="sr-only">Equipamentos cadastrados</caption>
+                        <thead>
+                        <tr>
+                            <th scope="col">Nome</th>
+                            <th scope="col">Marca</th>
+                            <th scope="col">Nº de série</th>
+                            <th scope="col">Local</th>
+                        </tr>
+                        </thead>
+                        <tbody id="listaEquipamentos"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="cartao" aria-labelledby="tituloNovoEquipamento"
+                     th:if="${usuarioLogado != null and usuarioLogado.admin}">
+                <h2 id="tituloNovoEquipamento" class="cartao-cabecalho">Novo equipamento</h2>
+                <div id="avisoEquipamento" role="status" aria-live="polite" hidden></div>
+                <form id="formEquipamento" novalidate>
+                    <div class="campo">
+                        <label for="nomeEquipamento">Nome</label>
+                        <input id="nomeEquipamento" class="entrada" maxlength="120" required
+                               placeholder="Ex.: Projetor" aria-describedby="erroNomeEquipamento">
+                        <span class="erro-campo" id="erroNomeEquipamento"></span>
+                    </div>
+                    <div class="campo">
+                        <label for="marcaEquipamento">Marca <span class="opcional">(opcional)</span></label>
+                        <input id="marcaEquipamento" class="entrada" maxlength="80">
+                    </div>
+                    <div class="campo">
+                        <label for="serieEquipamento">Nº de série</label>
+                        <input id="serieEquipamento" class="entrada" maxlength="80" required
+                               aria-describedby="erroSerieEquipamento">
+                        <span class="erro-campo" id="erroSerieEquipamento"></span>
+                    </div>
+                    <div class="campo">
+                        <label for="localEquipamento">Local</label>
+                        <select id="localEquipamento" class="entrada" required aria-describedby="erroLocalEquipamento">
+                            <option value="">Selecione</option>
+                        </select>
+                        <span class="erro-campo" id="erroLocalEquipamento"></span>
+                    </div>
+                    <button type="submit" class="botao botao-primario largura-total">Cadastrar equipamento</button>
+                </form>
+            </section>
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/equipamentos.js}"></script>
+</body>
+</html>

@@ -51,13 +51,13 @@ class AtendimentoIntegracaoTest extends IntegracaoTest {
     }
 
     private ResultActions atribuir(Long chamadoId, Object tecnicoId, RequestPostProcessor quem) throws Exception {
-        return mockMvc.perform(patch("/chamados/" + chamadoId + "/tecnico").with(quem).with(csrf())
+        return mockMvc.perform(patch("/api/chamados/" + chamadoId + "/tecnico").with(quem).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"tecnicoId\": " + tecnicoId + "}"));
     }
 
     private ResultActions mudarStatus(Long chamadoId, String status, RequestPostProcessor quem) throws Exception {
-        return mockMvc.perform(patch("/chamados/" + chamadoId + "/status").with(quem).with(csrf())
+        return mockMvc.perform(patch("/api/chamados/" + chamadoId + "/status").with(quem).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"status\": \"" + status + "\"}"));
     }
@@ -71,7 +71,7 @@ class AtendimentoIntegracaoTest extends IntegracaoTest {
                 .andExpect(jsonPath("$.tecnico.id").value(tecnico.getId()))
                 .andExpect(jsonPath("$.tecnico.senha").doesNotExist());
 
-        mockMvc.perform(get("/chamados/atribuidos").with(logadoComo(tecnico)))
+        mockMvc.perform(get("/api/chamados/atribuidos").with(logadoComo(tecnico)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].titulo").value("Projetor não liga"));
@@ -95,9 +95,9 @@ class AtendimentoIntegracaoTest extends IntegracaoTest {
                 .andExpect(jsonPath("$.tecnico.id").value(tecnico.getId()))
                 .andExpect(jsonPath("$.status").value("EM_ANDAMENTO"));
 
-        mockMvc.perform(get("/chamados/atribuidos").with(logadoComo(tecnico)))
+        mockMvc.perform(get("/api/chamados/atribuidos").with(logadoComo(tecnico)))
                 .andExpect(jsonPath("$.length()").value(1));
-        mockMvc.perform(get("/chamados/atribuidos").with(logadoComo(outroTecnico)))
+        mockMvc.perform(get("/api/chamados/atribuidos").with(logadoComo(outroTecnico)))
                 .andExpect(jsonPath("$.length()").value(0));
     }
 
@@ -194,8 +194,8 @@ class AtendimentoIntegracaoTest extends IntegracaoTest {
     void semLoginRecebe401() throws Exception {
         Chamado chamado = chamadoAberto("Projetor");
 
-        mockMvc.perform(get("/chamados/atribuidos")).andExpect(status().isUnauthorized());
-        mockMvc.perform(patch("/chamados/" + chamado.getId() + "/status").with(csrf())
+        mockMvc.perform(get("/api/chamados/atribuidos")).andExpect(status().isUnauthorized());
+        mockMvc.perform(patch("/api/chamados/" + chamado.getId() + "/status").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\": \"EM_ANDAMENTO\"}"))
                 .andExpect(status().isUnauthorized());
     }
@@ -206,7 +206,7 @@ class AtendimentoIntegracaoTest extends IntegracaoTest {
 
         mudarStatus(chamado.getId(), "EM_ANDAMENTO", logadoComo(solicitante)).andExpect(status().isForbidden());
         atribuir(chamado.getId(), tecnico.getId(), logadoComo(solicitante)).andExpect(status().isForbidden());
-        mockMvc.perform(get("/chamados/atribuidos").with(logadoComo(solicitante)))
+        mockMvc.perform(get("/api/chamados/atribuidos").with(logadoComo(solicitante)))
                 .andExpect(status().isForbidden());
     }
 
@@ -219,7 +219,7 @@ class AtendimentoIntegracaoTest extends IntegracaoTest {
 
     @Test
     void listaDeAtribuidosESoParaTecnico() throws Exception {
-        mockMvc.perform(get("/chamados/atribuidos").with(logadoComo(admin)))
+        mockMvc.perform(get("/api/chamados/atribuidos").with(logadoComo(admin)))
                 .andExpect(status().isForbidden());
     }
 
@@ -227,6 +227,6 @@ class AtendimentoIntegracaoTest extends IntegracaoTest {
     void consultaPorIdContinuaPublica() throws Exception {
         Chamado chamado = chamadoAberto("Projetor");
 
-        mockMvc.perform(get("/chamados/" + chamado.getId())).andExpect(status().isOk());
+        mockMvc.perform(get("/api/chamados/" + chamado.getId())).andExpect(status().isOk());
     }
 }

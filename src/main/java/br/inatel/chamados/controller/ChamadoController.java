@@ -13,7 +13,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import java.util.List;
 
 @RestController
-@RequestMapping("/chamados")
+@RequestMapping("/api/chamados")
 public class ChamadoController {
 
     private final ChamadoService chamadoService;

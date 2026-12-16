@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Novo chamado')}"></head>
+<body>
+<div class="layout">
+    <div th:replace="~{fragments/layout :: menu('novo')}"></div>
+
+    <main class="conteudo" id="conteudo">
+        <header class="cabecalho-pagina">
+            <div>
+                <p class="trilha"><a th:href="@{/chamados}">Chamados</a> / Novo</p>
+                <h1>Novo chamado</h1>
+                <p>Descreva o problema. Um técnico vai assumir o atendimento.</p>
+            </div>
+        </header>
+
+        <section class="cartao formulario-estreito">
+            <div id="avisoNovo" role="alert" hidden></div>
+
+            <form id="formNovoChamado" novalidate>
+                <div class="campo">
+                    <label for="titulo">Título</label>
+                    <input id="titulo" name="titulo" class="entrada" maxlength="120" required
+                           aria-describedby="erroTitulo" placeholder="Ex.: Projetor do laboratório não liga">
+                    <span class="erro-campo" id="erroTitulo"></span>
+                </div>
+
+                <div class="campo">
+                    <label for="descricao">Descrição</label>
+                    <textarea id="descricao" name="descricao" class="entrada" maxlength="1000" required
+                              aria-describedby="ajudaDescricao erroDescricao"></textarea>
+                    <span class="ajuda" id="ajudaDescricao">O que acontece, desde quando e o que já foi tentado.</span>
+                    <span class="erro-campo" id="erroDescricao"></span>
+                </div>
+
+                <div class="campo">
+                    <fieldset>
+                        <legend>Prioridade</legend>
+                        <div class="opcoes-prioridade">
+                            <label><input type="radio" name="prioridade" value="BAIXA"><span>Baixa</span></label>
+                            <label><input type="radio" name="prioridade" value="MEDIA" checked><span>Média</span></label>
+                            <label><input type="radio" name="prioridade" value="ALTA"><span>Alta</span></label>
+                        </div>
+                    </fieldset>
+                </div>
+
+                <div class="linha-campos">
+                    <div class="campo">
+                        <label for="local">Local <span class="opcional">(opcional)</span></label>
+                        <select id="local" class="entrada">
+                            <option value="">Carregando…</option>
+                        </select>
+                    </div>
+                    <div class="campo">
+                        <label for="equipamento">Equipamento <span class="opcional">(opcional)</span></label>
+                        <select id="equipamento" class="entrada" aria-describedby="ajudaEquipamento">
+                            <option value="">Nenhum</option>
+                        </select>
+                        <span class="ajuda" id="ajudaEquipamento">Escolha um local para ver os equipamentos dele.</span>
+                    </div>
+                </div>
+
+                <div class="acoes-formulario">
+                    <a class="botao botao-secundario" th:href="@{/chamados}">Cancelar</a>
+                    <button type="submit" class="botao botao-primario" id="botaoEnviar">Abrir chamado</button>
+                </div>
+            </form>
+        </section>
+    </main>
+</div>
+<script th:src="@{/js/chamado-novo.js}"></script>
+</body>
+</html>

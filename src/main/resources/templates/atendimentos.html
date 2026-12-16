@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Meus atendimentos')}"></head>
+<body>
+<div class="layout">
+    <div th:replace="~{fragments/layout :: menu('atendimentos')}"></div>
+
+    <main class="conteudo" id="conteudo">
+        <header class="cabecalho-pagina">
+            <div>
+                <h1>Meus atendimentos</h1>
+                <p>Chamados atribuídos a você, por etapa. Abra um chamado para avançar o status.</p>
+            </div>
+        </header>
+
+        <div id="avisoAtendimentos" role="alert" hidden></div>
+
+        <div class="quadro" aria-label="Chamados atribuídos a você">
+            <section class="quadro-coluna" aria-labelledby="colunaAberto">
+                <h2 id="colunaAberto">A iniciar <span data-contagem="ABERTO">0</span></h2>
+                <ul class="quadro-lista" data-coluna="ABERTO"><li class="quadro-vazio">Carregando…</li></ul>
+            </section>
+            <section class="quadro-coluna" aria-labelledby="colunaAndamento">
+                <h2 id="colunaAndamento">Em andamento <span data-contagem="EM_ANDAMENTO">0</span></h2>
+                <ul class="quadro-lista" data-coluna="EM_ANDAMENTO"><li class="quadro-vazio">Carregando…</li></ul>
+            </section>
+            <section class="quadro-coluna" aria-labelledby="colunaResolvido">
+                <h2 id="colunaResolvido">Resolvidos <span data-contagem="RESOLVIDO">0</span></h2>
+                <ul class="quadro-lista" data-coluna="RESOLVIDO"><li class="quadro-vazio">Carregando…</li></ul>
+            </section>
+        </div>
+
+        <section class="cartao" aria-labelledby="tituloSemTecnico">
+            <div class="cartao-cabecalho">
+                <h2 id="tituloSemTecnico">Aguardando técnico</h2>
+                <span class="contagem">Ao iniciar o atendimento, o chamado passa a ser seu.</span>
+            </div>
+            <ul class="lista-recentes" id="semTecnico"><li class="carregando">Carregando…</li></ul>
+        </section>
+    </main>
+</div>
+<script th:src="@{/js/atendimentos.js}"></script>
+</body>
+</html>

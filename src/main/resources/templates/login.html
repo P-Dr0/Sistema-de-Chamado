@@ -3,41 +3,42 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Entrar | Sistema de Chamados</title>
-    <link rel="stylesheet" th:href="@{/css/usuarios.css}">
+    <title>Entrar · Sistema de Chamados</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body>
-<main class="container auth-container">
-    <section class="card auth-card">
-        <h1>Sistema de Chamados</h1>
-        <p class="subtitle">Entre com seus dados para continuar.</p>
+<main class="pagina-centralizada">
+    <section class="cartao cartao-login">
+        <a class="marca" th:href="@{/}"><span class="marca-icone" aria-hidden="true">SC</span>Chamados</a>
+        <h1>Entrar</h1>
+        <p class="subtitulo">Sistema de chamados de manutenção.</p>
 
-        <div class="alert alert-success" th:if="${mensagem}" th:text="${mensagem}"></div>
-        <div class="alert alert-error" th:if="${erro}" th:text="${erro}"></div>
+        <div class="aviso aviso-sucesso" role="status" th:if="${mensagem}" th:text="${mensagem}"></div>
+        <div class="aviso aviso-erro" role="alert" th:if="${erro}" th:text="${erro}"></div>
 
         <form th:action="@{/usuarios/login}" method="post">
-            <label for="email">E-mail</label>
-            <input id="email" type="email" name="email" required autofocus autocomplete="username">
-
-            <label for="senha">Senha</label>
-            <input id="senha" type="password" name="senha" required autocomplete="current-password">
-
-            <button class="button" type="submit">Entrar</button>
+            <div class="campo">
+                <label for="email">E-mail</label>
+                <input id="email" class="entrada" type="email" name="email" required autofocus autocomplete="username">
+            </div>
+            <div class="campo">
+                <label for="senha">Senha</label>
+                <input id="senha" class="entrada" type="password" name="senha" required autocomplete="current-password">
+            </div>
+            <button class="botao botao-primario largura-total" type="submit">Entrar</button>
         </form>
 
-        <div class="visitor-box" th:if="${demo}">
-            <p>Só quer conhecer o sistema? Entre com a conta de demonstração (perfil solicitante): ela pode abrir chamados, mas não administra nada.</p>
+        <div class="visitante" th:if="${demo}">
+            <p>Só quer conhecer o sistema? Use a conta de demonstração (perfil solicitante): ela abre chamados, mas não administra nada.</p>
             <form th:action="@{/usuarios/login}" method="post">
                 <input type="hidden" name="email" th:value="${demo.email}">
                 <input type="hidden" name="senha" th:value="${demo.senha}">
-                <button class="button button-secondary" type="submit">Entrar como visitante</button>
+                <button class="botao botao-secundario largura-total" type="submit">Entrar como visitante</button>
             </form>
         </div>
 
-        <p class="form-footer">
-            <a th:href="@{/dashboard}">Ver o painel sem entrar</a>
-        </p>
-        <p class="form-footer">O cadastro de usuários é realizado pelo administrador após o login.</p>
+        <p class="rodape-login"><a th:href="@{/}">Ver o painel sem entrar</a></p>
+        <p class="rodape-login">O cadastro de usuários é feito pelo administrador.</p>
     </section>
 </main>
 </body>

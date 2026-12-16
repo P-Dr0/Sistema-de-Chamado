@@ -1,811 +1,91 @@
 <!DOCTYPE html>
-<html lang="pt-BR"
-      xmlns:th="http://www.thymeleaf.org">
-
-<head>
-
-    <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-
-    <!-- Token CSRF do Spring Security, enviado no cabeçalho dos POSTs feitos com fetch -->
-    <meta name="_csrf" th:content="${_csrf.token}">
-    <meta name="_csrf_header" th:content="${_csrf.headerName}">
-
-    <title th:text="${titulo}">
-        Sistema de Chamados de Manutenção
-    </title>
-
-    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
-
-</head>
-
-
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Início')}"></head>
 <body>
+<div class="layout">
+    <div th:replace="~{fragments/layout :: menu('inicio')}"></div>
 
-
-<header>
-
-    <div>
-        <h1 th:text="${titulo}">
-            Sistema de Chamados de Manutenção
-        </h1>
-
-        <p>
-            C14 - Engenharia de Software | INATEL
-        </p>
-    </div>
-
-    <nav class="sessao-usuario" aria-label="Sessão do usuário">
-        <th:block th:if="${usuarioLogado}">
-            <span>
-                Olá, <strong th:text="${usuarioLogado.nome}">Nome</strong>
-                (<span th:text="${usuarioLogado.perfil}">PERFIL</span>)
-            </span>
-            <a th:if="${usuarioLogado.admin}" th:href="@{/usuarios}">Usuários</a>
-            <form th:action="@{/usuarios/logout}" method="post">
-                <button type="submit">Sair</button>
-            </form>
-        </th:block>
-        <a th:unless="${usuarioLogado}" th:href="@{/usuarios/login}">Entrar</a>
-    </nav>
-
-</header>
-
-
-<main class="container">
-
-
-    <!-- =========================
-         DASHBOARD
-         ========================= -->
-
-    <section class="welcome">
-
-        <h2>
-            Dashboard
-        </h2>
-
-        <p>
-            Visão geral dos chamados de manutenção
-            cadastrados no sistema.
-        </p>
-
-    </section>
-
-
-    <!-- =========================
-         CARDS
-         ========================= -->
-
-    <section class="cards">
-
-
-        <div class="card total">
-
-            <span>
-                Total de chamados
-            </span>
-
-            <h3 th:text="${totalChamados}">
-                0
-            </h3>
-
-        </div>
-
-
-        <div class="card aberto">
-
-            <span>
-                Abertos
-            </span>
-
-            <h3 th:text="${chamadosAbertos}">
-                0
-            </h3>
-
-        </div>
-
-
-        <div class="card andamento">
-
-            <span>
-                Em andamento
-            </span>
-
-            <h3 th:text="${chamadosEmAndamento}">
-                0
-            </h3>
-
-        </div>
-
-
-        <div class="card resolvido">
-
-            <span>
-                Resolvidos
-            </span>
-
-            <h3 th:text="${chamadosResolvidos}">
-                0
-            </h3>
-
-        </div>
-
-
-        <div class="card fechado">
-
-            <span>
-                Fechados
-            </span>
-
-            <h3 th:text="${chamadosFechados}">
-                0
-            </h3>
-
-        </div>
-
-
-    </section>
-
-
-    <!-- =========================
-         RESUMO
-         ========================= -->
-
-    <section class="dashboard-grid">
-
-
-        <div class="panel">
-
-            <h2>
-                Chamados por prioridade
-            </h2>
-
-
-            <div class="priority">
-
-                <div class="priority-label">
-
-                    <span class="dot alta"></span>
-
-                    <span>
-                        Alta
-                    </span>
-
-                </div>
-
-                <span
-                        class="priority-number"
-                        th:text="${prioridadeAlta}">
-
-                    0
-
-                </span>
-
+    <main class="conteudo" id="conteudo">
+        <header class="cabecalho-pagina">
+            <div>
+                <h1 th:text="${usuarioLogado != null} ? 'Olá, ' + ${usuarioLogado.nome} : 'Visão geral'">Visão geral</h1>
+                <p>
+                    <span th:text="${totalChamados}">0</span>
+                    <span th:text="${totalChamados == 1} ? 'chamado de manutenção registrado' : 'chamados de manutenção registrados'">chamados</span>
+                </p>
             </div>
-
-
-            <div class="priority">
-
-                <div class="priority-label">
-
-                    <span class="dot media"></span>
-
-                    <span>
-                        Média
-                    </span>
-
-                </div>
-
-                <span
-                        class="priority-number"
-                        th:text="${prioridadeMedia}">
-
-                    0
-
-                </span>
-
-            </div>
-
-
-            <div class="priority">
-
-                <div class="priority-label">
-
-                    <span class="dot baixa"></span>
-
-                    <span>
-                        Baixa
-                    </span>
-
-                </div>
-
-                <span
-                        class="priority-number"
-                        th:text="${prioridadeBaixa}">
-
-                    0
-
-                </span>
-
-            </div>
-
-
-        </div>
-
-
-        <!-- ÚLTIMOS CHAMADOS -->
-
-        <div class="panel">
-
-            <h2>
-                Últimos chamados
-            </h2>
-
-
-            <table
-                    th:if="${!#lists.isEmpty(ultimosChamados)}">
-
-                <thead>
-
-                <tr>
-
-                    <th>ID</th>
-
-                    <th>Título</th>
-
-                    <th>Prioridade</th>
-
-                    <th>Status</th>
-
-                </tr>
-
-                </thead>
-
-
-                <tbody>
-
-                <tr
-                        th:each="chamado : ${ultimosChamados}">
-
-                    <td
-                            th:text="${chamado.id}">
-                        1
-                    </td>
-
-                    <td
-                            th:text="${chamado.titulo}">
-                        Exemplo
-                    </td>
-
-                    <td>
-
-                        <span
-                                class="badge"
-                                th:text="${chamado.prioridade}">
-
-                            ALTA
-
-                        </span>
-
-                    </td>
-
-                    <td>
-
-                        <span
-                                class="badge"
-                                th:text="${chamado.status}">
-
-                            ABERTO
-
-                        </span>
-
-                    </td>
-
-                </tr>
-
-                </tbody>
-
-            </table>
-
-
-            <div
-                    class="empty"
-                    th:if="${#lists.isEmpty(ultimosChamados)}">
-
-                Nenhum chamado cadastrado
-                até o momento.
-
-            </div>
-
-
-        </div>
-
-
-    </section>
-
-
-    <!-- =========================
-         ACESSO RÁPIDO
-         ========================= -->
-
-    <section class="actions">
-
-        <h2>
-            Acesso rápido
-        </h2>
-
-
-        <div class="action-buttons">
-
-
-            <button
-                    type="button"
-                    class="button button-primary"
-                    onclick="carregarDados(
-                        '/chamados',
-                        'Chamados'
-                    )">
-
-                Ver chamados
-
-            </button>
-
-
-            <button
-                    type="button"
-                    class="button button-secondary"
-                    onclick="carregarDados(
-                        '/locais',
-                        'Locais'
-                    )">
-
-                Locais
-
-            </button>
-
-
-            <button
-                    type="button"
-                    class="button button-secondary"
-                    onclick="carregarDados(
-                        '/equipamentos',
-                        'Equipamentos'
-                    )">
-
-                Equipamentos
-
-            </button>
-
-
-            <a
-                    th:href="@{/dashboard}"
-                    class="button button-secondary">
-
-                Atualizar dashboard
-
+            <a class="botao botao-primario" th:if="${usuarioLogado}" th:href="@{/chamados/novo}">+ Novo chamado</a>
+        </header>
+
+        <section class="resumo" aria-label="Chamados por status">
+            <a class="numero numero-ABERTO" th:href="@{/chamados(status='ABERTO')}">
+                <span>Abertos</span><strong th:text="${chamadosAbertos}">0</strong>
             </a>
+            <a class="numero numero-EM_ANDAMENTO" th:href="@{/chamados(status='EM_ANDAMENTO')}">
+                <span>Em andamento</span><strong th:text="${chamadosEmAndamento}">0</strong>
+            </a>
+            <a class="numero numero-RESOLVIDO" th:href="@{/chamados(status='RESOLVIDO')}">
+                <span>Resolvidos</span><strong th:text="${chamadosResolvidos}">0</strong>
+            </a>
+            <a class="numero numero-FECHADO" th:href="@{/chamados(status='FECHADO')}">
+                <span>Fechados</span><strong th:text="${chamadosFechados}">0</strong>
+            </a>
+        </section>
 
+        <div class="grade-2">
+            <section class="cartao" aria-labelledby="tituloRecentes">
+                <div class="cartao-cabecalho">
+                    <h2 id="tituloRecentes">Chamados recentes</h2>
+                    <a th:href="@{/chamados}">Ver todos</a>
+                </div>
 
+                <div class="estado" th:if="${#lists.isEmpty(ultimosChamados)}">
+                    <strong>Nenhum chamado ainda</strong>
+                    Os chamados abertos aparecem aqui.
+                </div>
+
+                <ul class="lista-recentes" th:unless="${#lists.isEmpty(ultimosChamados)}">
+                    <li th:each="chamado : ${ultimosChamados}">
+                        <a th:href="@{/chamados/{id}(id=${chamado.id})}">
+                            <span class="recente-id" th:text="'#' + ${chamado.id}">#1</span>
+                            <span class="recente-titulo" th:text="${chamado.titulo}">Título</span>
+                            <span class="etiqueta" th:if="${chamado.prioridade}"
+                                  th:classappend="'etiqueta-' + ${chamado.prioridade}"
+                                  th:text="${chamado.prioridade.rotulo}">Alta</span>
+                            <span class="etiqueta" th:if="${chamado.status}"
+                                  th:classappend="'etiqueta-' + ${chamado.status}"
+                                  th:text="${chamado.status.rotulo}">Aberto</span>
+                        </a>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="cartao" aria-labelledby="tituloPrioridades">
+                <div class="cartao-cabecalho">
+                    <h2 id="tituloPrioridades">Por prioridade</h2>
+                </div>
+                <div class="barras">
+                    <div th:each="item : ${ {{'ALTA', 'Alta', prioridadeAlta}, {'MEDIA', 'Média', prioridadeMedia}, {'BAIXA', 'Baixa', prioridadeBaixa}} }">
+                        <div class="barra-rotulo">
+                            <span th:text="${item[1]}">Alta</span>
+                            <strong th:text="${item[2]}">0</strong>
+                        </div>
+                        <div class="barra" th:classappend="'barra-' + ${item[0]}" aria-hidden="true">
+                            <span th:style="'width:' + (${totalChamados} > 0 ? ${item[2]} * 100 / ${totalChamados} : 0) + '%'"></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </div>
 
-    </section>
-
-
-    <!-- =========================
-         DADOS DA API
-         ========================= -->
-
-    <section
-            id="dadosApi"
-            class="panel dados-api"
-            style="display: none;">
-
-
-        <div class="dados-header">
-
-            <h2 id="dadosTitulo">
-                Dados
-            </h2>
-
-
-            <button
-                    type="button"
-                    class="fechar"
-                    onclick="fecharDados()">
-
-                ✕
-
-            </button>
-
-        </div>
-
-
-        <div id="dadosConteudo">
-        </div>
-
-
-    </section>
-
-
-    <!-- =========================
-         OPERAÇÕES
-         ========================= -->
-
-    <section class="panel operacoes">
-
-        <h2>
-            Operações do sistema
-        </h2>
-
-        <p class="operacoes-descricao">
-
-            Abra chamados, consulte registros
-            e cadastre locais e equipamentos.
-
-        </p>
-
-
-        <div class="operacoes-grid">
-
-
-            <!-- =====================
-                 ABRIR CHAMADO
-                 ===================== -->
-
-            <div class="form-card">
-
-                <h3>
-                    Abrir chamado
-                </h3>
-
-
-                <form id="formChamado">
-
-
-                    <div class="form-group">
-
-                        <label for="tituloChamado">
-                            Título
-                        </label>
-
-                        <input
-                                type="text"
-                                id="tituloChamado"
-                                class="form-control"
-                                placeholder="Ex: Projetor não liga"
-                                required>
-
-                    </div>
-
-
-                    <div class="form-group">
-
-                        <label for="descricaoChamado">
-                            Descrição
-                        </label>
-
-                        <textarea
-                                id="descricaoChamado"
-                                class="form-control"
-                                placeholder="Descreva o problema"
-                                required></textarea>
-
-                    </div>
-
-
-                    <div class="form-group">
-
-                        <label for="prioridadeChamado">
-                            Prioridade
-                        </label>
-
-                        <select
-                                id="prioridadeChamado"
-                                class="form-control"
-                                required>
-
-                            <option value="">
-                                Selecione
-                            </option>
-
-                            <option value="BAIXA">
-                                Baixa
-                            </option>
-
-                            <option value="MEDIA">
-                                Média
-                            </option>
-
-                            <option value="ALTA">
-                                Alta
-                            </option>
-
-                        </select>
-
-                    </div>
-
-
-                    <div class="form-group">
-
-                        <label for="localChamado">
-                            Local
-                        </label>
-
-                        <select
-                                id="localChamado"
-                                class="form-control">
-
-                            <option value="">
-                                Sem local
-                            </option>
-
-                        </select>
-
-                    </div>
-
-
-                    <button
-                            type="submit"
-                            class="button button-primary form-button">
-
-                        Abrir chamado
-
-                    </button>
-
-
-                </form>
-
-
-                <div
-                        id="mensagemChamado"
-                        class="mensagem-operacao">
-                </div>
-
-
+        <section class="cartao convite" th:unless="${usuarioLogado}">
+            <div>
+                <h2>Quer experimentar?</h2>
+                <p>Entre como visitante para abrir chamados, ou acompanhe tudo sem login.</p>
             </div>
-
-
-            <!-- =====================
-                 BUSCAR CHAMADO
-                 ===================== -->
-
-            <div class="form-card">
-
-                <h3>
-                    Buscar chamado por ID
-                </h3>
-
-
-                <form id="formBuscarChamado">
-
-
-                    <div class="form-group">
-
-                        <label for="buscarChamadoId">
-                            ID do chamado
-                        </label>
-
-                        <input
-                                type="number"
-                                id="buscarChamadoId"
-                                class="form-control"
-                                min="1"
-                                placeholder="Ex: 1"
-                                required>
-
-                    </div>
-
-
-                    <button
-                            type="submit"
-                            class="button button-primary form-button">
-
-                        Buscar chamado
-
-                    </button>
-
-
-                </form>
-
-
-                <div
-                        id="mensagemBusca"
-                        class="mensagem-operacao">
-                </div>
-
-
-                <div
-                        id="resultadoChamado"
-                        class="resultado-chamado">
-
-                    <h4>
-                        Chamado encontrado
-                    </h4>
-
-                    <div id="conteudoChamado">
-                    </div>
-
-                </div>
-
-
-            </div>
-
-
-            <!-- =====================
-                 CADASTRAR LOCAL
-                 ===================== -->
-
-            <div class="form-card">
-
-                <h3>
-                    Cadastrar local
-                </h3>
-
-
-                <form id="formLocal">
-
-
-                    <div class="form-group">
-
-                        <label for="nomeLocal">
-                            Nome do local
-                        </label>
-
-                        <input
-                                type="text"
-                                id="nomeLocal"
-                                class="form-control"
-                                placeholder="Ex: Laboratório 1"
-                                required>
-
-                    </div>
-
-
-                    <button
-                            type="submit"
-                            class="button button-primary form-button">
-
-                        Cadastrar local
-
-                    </button>
-
-
-                </form>
-
-
-                <div
-                        id="mensagemLocal"
-                        class="mensagem-operacao">
-                </div>
-
-
-            </div>
-
-
-            <!-- =====================
-                 CADASTRAR EQUIPAMENTO
-                 ===================== -->
-
-            <div class="form-card">
-
-                <h3>
-                    Cadastrar equipamento
-                </h3>
-
-
-                <form id="formEquipamento">
-
-
-                    <div class="form-group">
-
-                        <label for="nomeEquipamento">
-                            Nome
-                        </label>
-
-                        <input
-                                type="text"
-                                id="nomeEquipamento"
-                                class="form-control"
-                                placeholder="Ex: Projetor"
-                                required>
-
-                    </div>
-
-
-                    <div class="form-group">
-
-                        <label for="marcaEquipamento">
-                            Marca
-                        </label>
-
-                        <input
-                                type="text"
-                                id="marcaEquipamento"
-                                class="form-control"
-                                placeholder="Ex: Epson">
-
-                    </div>
-
-
-                    <div class="form-group">
-
-                        <label for="serieEquipamento">
-                            Número de série
-                        </label>
-
-                        <input
-                                type="text"
-                                id="serieEquipamento"
-                                class="form-control"
-                                placeholder="Ex: EPSON-123">
-
-                    </div>
-
-
-                    <div class="form-group">
-
-                        <label for="localEquipamento">
-                            Local
-                        </label>
-
-                        <select
-                                id="localEquipamento"
-                                class="form-control"
-                                required>
-
-                            <option value="">
-                                Selecione um local
-                            </option>
-
-                        </select>
-
-                    </div>
-
-
-                    <button
-                            type="submit"
-                            class="button button-primary form-button">
-
-                        Cadastrar equipamento
-
-                    </button>
-
-
-                </form>
-
-
-                <div
-                        id="mensagemEquipamento"
-                        class="mensagem-operacao">
-                </div>
-
-
-            </div>
-
-
-        </div>
-
-    </section>
-
-
-</main>
-
-
-<footer>
-
-    Sistema de Chamados de Manutenção
-    • C14 - Engenharia de Software
-    • INATEL
-
-</footer>
-
-
-<script th:src="@{/js/dashboard.js}"></script>
-
-
+            <a class="botao botao-primario" th:href="@{/usuarios/login}">Entrar</a>
+        </section>
+    </main>
+</div>
 </body>
-
 </html>

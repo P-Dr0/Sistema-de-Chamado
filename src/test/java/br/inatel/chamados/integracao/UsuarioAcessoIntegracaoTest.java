@@ -29,7 +29,7 @@ class UsuarioAcessoIntegracaoTest extends IntegracaoTest {
                         .user(email)
                         .password(senha))
                 .andExpect(authenticated())
-                .andExpect(redirectedUrl("/dashboard"))
+                .andExpect(redirectedUrl("/"))
                 .andReturn().getRequest().getSession();
     }
 
@@ -112,7 +112,7 @@ class UsuarioAcessoIntegracaoTest extends IntegracaoTest {
                 .andExpect(authenticated().withRoles("SOLICITANTE"));
 
         MockHttpSession visitante = login(VISITANTE_EMAIL, VISITANTE_SENHA);
-        mockMvc.perform(post("/chamados").session(visitante).with(csrf())
+        mockMvc.perform(post("/api/chamados").session(visitante).with(csrf())
                         .contentType("application/json")
                         .content("""
                                 {"titulo": "Teste do visitante", "descricao": "Funciona", "prioridade": "BAIXA"}

@@ -15,7 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class LocalEquipamentoIntegracaoTest extends IntegracaoTest {
 
     private long criarLocal(String nome) throws Exception {
-        String json = mockMvc.perform(post("/locais").with(csrf()).with(comoAdmin())
+        String json = mockMvc.perform(post("/api/locais").with(csrf()).with(comoAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nome\": \"" + nome + "\"}"))
                 .andExpect(status().isOk())
@@ -30,7 +30,7 @@ class LocalEquipamentoIntegracaoTest extends IntegracaoTest {
         criarLocal("Sala 101");
         criarLocal("Laboratório 3");
 
-        mockMvc.perform(get("/locais"))
+        mockMvc.perform(get("/api/locais"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].nome").value("Laboratório 3"))
@@ -41,7 +41,7 @@ class LocalEquipamentoIntegracaoTest extends IntegracaoTest {
     void deveCadastrarEquipamentoVinculadoAoLocalEListar() throws Exception {
         long localId = criarLocal("Sala 101");
 
-        mockMvc.perform(post("/equipamentos").with(csrf()).with(comoAdmin())
+        mockMvc.perform(post("/api/equipamentos").with(csrf()).with(comoAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome": "Projetor", "marca": "Epson", "numeroSerie": "SN123",
@@ -52,7 +52,7 @@ class LocalEquipamentoIntegracaoTest extends IntegracaoTest {
                 .andExpect(jsonPath("$.numeroSerie").value("SN123"))
                 .andExpect(jsonPath("$.local.id").value(localId));
 
-        mockMvc.perform(get("/equipamentos"))
+        mockMvc.perform(get("/api/equipamentos"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].nome").value("Projetor"))
@@ -61,16 +61,16 @@ class LocalEquipamentoIntegracaoTest extends IntegracaoTest {
 
     @Test
     void listasDevemComecarVazias() throws Exception {
-        mockMvc.perform(get("/locais"))
+        mockMvc.perform(get("/api/locais"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
-        mockMvc.perform(get("/equipamentos"))
+        mockMvc.perform(get("/api/equipamentos"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
     }
 
     private void postarLocalInvalido(String json, String mensagem) throws Exception {
-        mockMvc.perform(post("/locais").with(csrf()).with(comoAdmin())
+        mockMvc.perform(post("/api/locais").with(csrf()).with(comoAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isBadRequest())
@@ -78,7 +78,7 @@ class LocalEquipamentoIntegracaoTest extends IntegracaoTest {
     }
 
     private void postarEquipamentoInvalido(String json, String mensagem) throws Exception {
-        mockMvc.perform(post("/equipamentos").with(csrf()).with(comoAdmin())
+        mockMvc.perform(post("/api/equipamentos").with(csrf()).with(comoAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isBadRequest())
@@ -90,7 +90,7 @@ class LocalEquipamentoIntegracaoTest extends IntegracaoTest {
         postarLocalInvalido("{}", "Nome do local é obrigatório.");
         postarLocalInvalido("{\"nome\": \"   \"}", "Nome do local é obrigatório.");
 
-        mockMvc.perform(get("/locais"))
+        mockMvc.perform(get("/api/locais"))
                 .andExpect(jsonPath("$.length()").value(0));
     }
 
@@ -101,7 +101,7 @@ class LocalEquipamentoIntegracaoTest extends IntegracaoTest {
         postarLocalInvalido("{\"nome\": \"Sala 101\"}", "Já existe um local com o nome \"Sala 101\".");
         postarLocalInvalido("{\"nome\": \"  sala 101 \"}", "Já existe um local com o nome \"sala 101\".");
 
-        mockMvc.perform(get("/locais"))
+        mockMvc.perform(get("/api/locais"))
                 .andExpect(jsonPath("$.length()").value(1));
     }
 
@@ -109,7 +109,7 @@ class LocalEquipamentoIntegracaoTest extends IntegracaoTest {
     void respostaDoEquipamentoDeveTrazerOLocalCompleto() throws Exception {
         long localId = criarLocal("Sala 101");
 
-        mockMvc.perform(post("/equipamentos").with(csrf()).with(comoAdmin())
+        mockMvc.perform(post("/api/equipamentos").with(csrf()).with(comoAdmin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"nome": "Projetor", "numeroSerie": "SN123", "local": {"id": %d}}
@@ -143,7 +143,7 @@ class LocalEquipamentoIntegracaoTest extends IntegracaoTest {
                 {"nome": "Projetor", "numeroSerie": " ", "local": {"id": %d}}
                 """.formatted(localId), "Número de série do equipamento é obrigatório.");
 
-        mockMvc.perform(get("/equipamentos"))
+        mockMvc.perform(get("/api/equipamentos"))
                 .andExpect(jsonPath("$.length()").value(0));
     }
 }
