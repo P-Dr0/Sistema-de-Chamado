@@ -1,6 +1,8 @@
 package br.inatel.chamados.controller;
 
 import br.inatel.chamados.model.Chamado;
+import br.inatel.chamados.model.Prioridade;
+import br.inatel.chamados.model.StatusChamado;
 import br.inatel.chamados.service.ChamadoConsultaService;
 import br.inatel.chamados.service.ChamadoService;
 import org.springframework.http.HttpStatus;
@@ -32,9 +34,15 @@ public class ChamadoController {
         return ResponseEntity.status(HttpStatus.CREATED).body(criado);
     }
 
+    /**
+     * Lista os chamados. Filtros opcionais e combináveis:
+     * ?status=ABERTO, ?prioridade=ALTA, ?tecnicoId=3. Sem filtros, lista todos.
+     */
     @GetMapping
-    public List<Chamado> listar() {
-        return consultaService.listarTodos();
+    public List<Chamado> listar(@RequestParam(required = false) StatusChamado status,
+                                @RequestParam(required = false) Prioridade prioridade,
+                                @RequestParam(required = false) Long tecnicoId) {
+        return consultaService.filtrar(status, prioridade, tecnicoId);
     }
 
     @GetMapping("/{id}")

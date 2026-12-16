@@ -41,6 +41,9 @@ class AtendimentoServiceTest {
     @Mock
     private UsuarioRepository usuarioRepository;
 
+    @Mock
+    private HistoricoChamadoService historicoService;
+
     private AtendimentoService service;
 
     private final Usuario tecnico = new Usuario(10L, "Felipe", "felipe@teste.com", "hash", "TECNICO");
@@ -52,7 +55,8 @@ class AtendimentoServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AtendimentoService(chamadoService, consultaService, chamadoRepository, usuarioRepository);
+        service = new AtendimentoService(chamadoService, consultaService, chamadoRepository, usuarioRepository,
+                historicoService);
         chamado = new Chamado("Projetor", "Sem imagem", Prioridade.ALTA);
         chamado.setId(5L);
         chamado.setStatus(StatusChamado.ABERTO);
@@ -140,6 +144,34 @@ class AtendimentoServiceTest {
         when(chamadoService.atualizarStatus(5L, StatusChamado.RESOLVIDO)).thenReturn(chamado);
 
         assertSame(chamado, service.atualizarStatus(5L, StatusChamado.RESOLVIDO, 10L));
+        verify(historicoService).registrarHistorico(
+                chamado, StatusChamado.EM_ANDAMENTO, StatusChamado.RESOLVIDO, tecnico);
+    }
+
+    @Test
+    void deveRegistrarNoHistoricoQuemAlterouOStatus() {
+        chamado.setTecnico(tecnico);
+        chamadoExiste();
+        usuarioExiste(admin);
+        when(chamadoService.atualizarStatus(5L, StatusChamado.EM_ANDAMENTO)).thenReturn(chamado);
+
+        service.atualizarStatus(5L, StatusChamado.EM_ANDAMENTO, 1L);
+
+        verify(historicoService).registrarHistorico(
+                chamado, StatusChamado.ABERTO, StatusChamado.EM_ANDAMENTO, admin);
+    }
+
+    @Test
+    void naoDeveRegistrarHistoricoQuandoATransicaoFalha() {
+        chamado.setTecnico(tecnico);
+        chamadoExiste();
+        usuarioExiste(tecnico);
+        when(chamadoService.atualizarStatus(5L, StatusChamado.FECHADO))
+                .thenThrow(new IllegalArgumentException("Transição de status não permitida: ABERTO → FECHADO"));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.atualizarStatus(5L, StatusChamado.FECHADO, 10L));
+        verify(historicoService, never()).registrarHistorico(any(), any(), any(), any());
     }
 
     @Test
@@ -208,6 +240,7 @@ class AtendimentoServiceTest {
 
         assertThrows(AcessoNegadoException.class,
                 () -> service.atualizarStatus(5L, StatusChamado.EM_ANDAMENTO, 20L));
+        verify(historicoService, never()).registrarHistorico(any(), any(), any(), any());
     }
 
     @Test

@@ -1,6 +1,8 @@
 package br.inatel.chamados.service;
 
 import br.inatel.chamados.model.Chamado;
+import br.inatel.chamados.model.Prioridade;
+import br.inatel.chamados.model.StatusChamado;
 import br.inatel.chamados.repository.ChamadoRepository;
 import org.springframework.stereotype.Service;
 
@@ -18,6 +20,14 @@ public class ChamadoConsultaService {
 
     public List<Chamado> listarTodos() {
         return chamadoRepository.findAll();
+    }
+
+    /** Lista os chamados aplicando os filtros informados (os nulos são ignorados). */
+    public List<Chamado> filtrar(StatusChamado status, Prioridade prioridade, Long tecnicoId) {
+        if (status == null && prioridade == null && tecnicoId == null) {
+            return listarTodos();
+        }
+        return chamadoRepository.filtrar(status, prioridade, tecnicoId);
     }
 
     public Chamado buscarPorId(Long id) {

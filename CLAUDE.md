@@ -22,7 +22,7 @@ Pacote base `br.inatel.chamados`, em camadas: `controller → service → reposi
 | US02 Abrir e consultar chamados | Pedro Henrique | `Chamado`, `ChamadoRepository`, `ChamadoConsultaService`, `ChamadoController` |
 | US03 Atendimento técnico | Felipe | `ChamadoService` (regras de perfil e transição, intocadas), `Perfil`; endpoints no fork: `AtendimentoService` e `AtendimentoController` |
 | US04 Locais e equipamentos | Cauã | `Local`, `Equipamento` (model, repository, service, controller) |
-| US05 Histórico e filtros | Allan | `HistoricoChamado` (model, repository, service) |
+| US05 Histórico e filtros | Allan | `HistoricoChamado` (model, repository, service); no fork: campo `usuario`, `HistoricoController`, filtros no `GET /chamados` |
 | US06 Dashboard | Pedro Cesar | `PaginaController`, `dashboard.html` (com `fetch`), Dockerfile, deploy |
 
 No `git log`, "Pedro Maia" é o Pedro Cesar; o Pedro Henrique é "Pedro Henrique dos Santos Araujo".
@@ -39,7 +39,7 @@ No `git log`, "Pedro Maia" é o Pedro Cesar; o Pedro Henrique é "Pedro Henrique
 - Os testes unitários do controller chamam os métodos diretamente, sem HTTP.
 - Testes de integração em `src/test/java/br/inatel/chamados/integracao/`: herdam de `IntegracaoTest` (`@SpringBootTest`, `@AutoConfigureMockMvc` de `org.springframework.boot.webmvc.test.autoconfigure`, dependência `spring-boot-starter-webmvc-test`, `@Transactional` com rollback, admin `admin@teste.com` / `SenhaAdmin#2026` via propriedades). Manter as mesmas propriedades em todas as classes para reaproveitar o contexto. Para simular requisições separadas no mesmo teste, usar `entityManager.flush()` e `clear()` (senão o GET devolve a instância em cache do POST). Extrair valores do JSON com `com.jayway.jsonpath.JsonPath`.
 - Estilos de injeção: `@InjectMocks` (`ChamadoControllerTest`, `ChamadoVinculosTest`) e construtor manual no `@BeforeEach` (`ChamadoConsultaServiceTest`).
-- Estado na entrega: 102 testes. Após o PR #1: 108. Após os testes de integração (PR #5): 135. Após as regras da US04 (PR #6): 155. Após o Spring Security (PR #7): 167. Após o atendimento técnico: 200, cobertura de cerca de 94% das linhas e 83% dos branches.
+- Estado na entrega: 102 testes. Após o PR #1: 108. Após os testes de integração (PR #5): 135. Após as regras da US04 (PR #6): 155. Após o Spring Security (PR #7): 167. Após o atendimento técnico (PR #8): 200. Após histórico e filtros: 221, cobertura de cerca de 95% das linhas e 82% dos branches.
 - `./mvnw test` local roda com JDK mais novo que o 21 (25 e 27 já usados) e mostra avisos do JaCoCo ("Unsupported class file major version") em classes geradas pelo Mockito; não falha o build.
 
 ## Pipeline da NP2 (Jenkinsfile, agente Windows, `bat`; mantido só como registro, a CI do fork é o GitHub Actions)
@@ -51,10 +51,17 @@ Validate → Build (`mvn -B clean -DskipTests package` + checagem do JAR `target
 - `AtendimentoService` (`@Transactional`) decide quem age e delega ao `ChamadoService` do Felipe: busca o chamado pelo `ChamadoConsultaService` (404); técnico só altera chamados dele (senão `AcessoNegadoException` → 403); técnico que inicia chamado sem técnico assume; admin só inicia com técnico atribuído; não atribui técnico a chamado RESOLVIDO ou FECHADO.
 - Regras do `SecurityConfig` para esses endpoints ficam **antes** do `GET /chamados/*` público.
 - Testes de integração que usam `@AuthenticationPrincipal` precisam de usuário real: `logadoComo(usuario)` na base `IntegracaoTest` (os helpers `comoTecnico()` etc. usam `User` do Spring e o principal chega `null`).
-- Ainda não registra histórico nas mudanças de status (fica para a US05) e não há tela no dashboard.
+- Toda mudança de status bem-sucedida chama `HistoricoChamadoService.registrarHistorico(chamado, anterior, novo, responsavel)`; o status anterior é lido antes de delegar (o `ChamadoService` altera a mesma instância). Não há tela no dashboard.
+
+## Histórico e filtros (US05)
+- `HistoricoChamado.usuario` (`usuario_id`, anulável): quem mudou o status. Construtor antigo do Allan mantido; há sobrecarga com `Usuario`.
+- `GET /chamados/{id}/historico` (`HistoricoController`, público, 404 se o chamado não existe) devolve `dto/HistoricoResponse` (id, statusAnterior, statusNovo, data, responsavel = nome, perfilResponsavel). Sem e-mail e sem o chamado aninhado. Primeiro DTO de resposta do projeto.
+- Só mudanças de status entram no histórico (o modelo exige status anterior e novo); atribuição de técnico e abertura não são registradas.
+- Filtros em `GET /chamados`: `status`, `prioridade`, `tecnicoId` (opcionais, combináveis). `ChamadoConsultaService.filtrar` usa `listarTodos()` sem filtros (resposta igual à de antes) e `ChamadoRepository.filtrar` (JPQL com `left join c.tecnico`, parâmetro nulo não filtra, `order by c.id`) com filtros.
+- `ApiExceptionHandler` trata `MethodArgumentTypeMismatchException` → 400 "Valor inválido para o parâmetro X: Y".
 
 ## Segurança (Spring Security)
-- `config/SecurityConfig`: matriz de acesso. Público: `/`, `/dashboard`, `GET /chamados`, `/chamados/*`, `/locais`, `/equipamentos`, login e estáticos. Logado: `POST /chamados`. `ADMIN`: `POST /locais`, `POST /equipamentos`, `/usuarios/**`. Rotas da API sem login → 401 (`HttpStatusEntryPoint`); páginas → redirect para `/usuarios/login` (`LoginUrlAuthenticationEntryPoint`), os dois registrados explicitamente para não depender do cabeçalho `Accept`.
+- `config/SecurityConfig`: matriz de acesso. Público: `/`, `/dashboard`, `GET /chamados`, `/chamados/*`, `/chamados/*/historico`, `/locais`, `/equipamentos`, login e estáticos. Logado: `POST /chamados`. `ADMIN`: `POST /locais`, `POST /equipamentos`, `/usuarios/**`. Rotas da API sem login → 401 (`HttpStatusEntryPoint`); páginas → redirect para `/usuarios/login` (`LoginUrlAuthenticationEntryPoint`), os dois registrados explicitamente para não depender do cabeçalho `Accept`.
 - `formLogin` em `/usuarios/login` com campos `email` e `senha`; falha → `/usuarios/login?erro`; logout em `POST /usuarios/logout` → `?saiu`. O `UsuarioController` só tem o GET da tela de login.
 - `UsuarioDetailsService` carrega por e-mail (normalizado) e devolve `UsuarioAutenticado` (id, nome, email, perfil; papel `ROLE_<perfil>`; apaga o hash após o login). Usar `@AuthenticationPrincipal UsuarioAutenticado` no item 7.
 - `ContaDemonstracao`: conta visitante (`visitante@chamados.com` / `visitante`, `SOLICITANTE`), `app.demo.*` / `DEMO_*`; a senha é pública e aparece em campos ocultos do formulário "Entrar como visitante".
@@ -78,8 +85,8 @@ Validate → Build (`mvn -B clean -DskipTests package` + checagem do JAR `target
 5. ✅ **Testes de integração (PR #5, mergeado):** 25 testes com `MockMvc` (chamados, locais e equipamentos, login e acesso de `/usuarios`, dashboard, console do H2) e 2 testes unitários de `listarTodos`. Revelaram que o `ControleAcessoInterceptor` dependia de `getServletPath()` (vazio no MockMvc e frágil se o mapeamento do servlet mudar); corrigido para usar `getRequestURI()` menos o context path.
 5b. ✅ **Regras da US04 (PR #6, mergeado).**
 6. ✅ **Controle de acesso com Spring Security (PR #7, mergeado):** decidido em 15/12/2026 trocar o interceptor pelo Spring Security (CSRF, troca de sessão, `@AuthenticationPrincipal` para o item 7). Decisão de produto: projeto de portfólio, então ver é público e alterar exige login, com botão "Entrar como visitante" (conta `SOLICITANTE`). Detalhes na seção Segurança.
-7. 🚧 **Atendimento técnico (US03, em andamento):** endpoints, `AtendimentoService` e `ApiExceptionHandler`; detalhes na seção Atendimento técnico.
-7b. **Histórico e filtros (US05):** registrar histórico a cada mudança de status (com o usuário responsável, campo novo em `HistoricoChamado`), `GET /chamados/{id}/historico` e filtros em `GET /chamados` (status, prioridade, técnico).
+7. ✅ **Atendimento técnico (US03, PR #8, mergeado):** endpoints, `AtendimentoService` e `ApiExceptionHandler`; detalhes na seção Atendimento técnico.
+7b. 🚧 **Histórico e filtros (US05, em andamento):** detalhes na seção Histórico e filtros.
 7c. **DTOs nas respostas:** esconder e-mail do solicitante no JSON público, devolver vínculos completos no `POST /chamados`.
 8. **Frontend com boas práticas de UI/UX:** primeiro extrair CSS e JS do `dashboard.html` para `static/css` e `static/js`; depois menu fixo, feedback de sucesso e erro, validação de formulários, estados vazios e de carregamento, etiquetas de status e prioridade com cor mais texto, filtros, responsividade, acessibilidade (contraste, foco, `label`), CSS único com variáveis. Medir com Lighthouse.
 9. **Banco persistente (PostgreSQL)** com Flyway (no lugar de `ddl-auto=update`) e perfis `dev` (H2) e `prod` (Postgres). Atenção: o Postgres gratuito do Render expira (cerca de 30 dias); avaliar Neon ou Supabase.
