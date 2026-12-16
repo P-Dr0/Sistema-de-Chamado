@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 
 @RestController
 @RequestMapping("/chamados")
@@ -41,16 +40,6 @@ public class ChamadoController {
     @GetMapping("/{id}")
     public Chamado buscarPorId(@PathVariable Long id) {
         return consultaService.buscarPorId(id);
-    }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<String> tratarRequisicaoInvalida(IllegalArgumentException e) {
-        return ResponseEntity.badRequest().body(e.getMessage());
-    }
-
-    @ExceptionHandler(NoSuchElementException.class)
-    public ResponseEntity<String> tratarNaoEncontrado(NoSuchElementException e) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

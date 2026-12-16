@@ -1,5 +1,7 @@
 package br.inatel.chamados.integracao;
 
+import br.inatel.chamados.config.UsuarioAutenticado;
+import br.inatel.chamados.model.Usuario;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -39,6 +41,14 @@ abstract class IntegracaoTest {
     /** Requisição feita por um usuário logado com perfil TECNICO. */
     protected static RequestPostProcessor comoTecnico() {
         return user("tecnico@teste.com").roles("TECNICO");
+    }
+
+    /**
+     * Requisição feita por um usuário real do banco, como o Spring Security monta no login.
+     * Necessário nos endpoints que usam @AuthenticationPrincipal UsuarioAutenticado.
+     */
+    protected static RequestPostProcessor logadoComo(Usuario usuario) {
+        return user(new UsuarioAutenticado(usuario));
     }
 
     /** Requisição feita por um usuário logado com perfil ADMIN. */
