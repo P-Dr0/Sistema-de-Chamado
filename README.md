@@ -166,7 +166,7 @@ src/main/java/br/inatel/chamados/
 └── service/      # regras de negócio
 src/main/resources/
 ├── templates/    # dashboard.html, login.html, usuarios.html, usuario-form.html
-├── static/css/   # style.css, usuarios.css
+├── static/       # css/ (dashboard, style, usuarios) e js/dashboard.js
 └── application.properties
 ```
 

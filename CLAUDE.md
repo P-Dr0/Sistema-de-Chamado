@@ -74,7 +74,7 @@ Validate → Build (`mvn -B clean -DskipTests package` + checagem do JAR `target
 - US03 e US05 só têm service e testes, sem endpoints.
 - O `POST /chamados` devolve o objeto recebido: vínculos (solicitante, local, equipamento) vêm só com o `id`; os dados completos só aparecem no `GET`. Resolver com DTOs (item 7).
 - H2 em memória; o plano gratuito do Render também dorme (cold start).
-- `dashboard.html` tem cerca de 2600 linhas com CSS e JS embutidos.
+- O JS do dashboard (`static/js/dashboard.js`) tem formatação estranha (um token por linha) e muita repetição; reescrever por partes na melhoria de UI/UX.
 - Bean Validation (`@Valid`) só é usado no `Usuario`; o tratamento de exceções está dentro de cada controller.
 
 ## Roadmap de melhorias (começa nas férias)
@@ -86,9 +86,9 @@ Validate → Build (`mvn -B clean -DskipTests package` + checagem do JAR `target
 5b. ✅ **Regras da US04 (PR #6, mergeado).**
 6. ✅ **Controle de acesso com Spring Security (PR #7, mergeado):** decidido em 15/12/2026 trocar o interceptor pelo Spring Security (CSRF, troca de sessão, `@AuthenticationPrincipal` para o item 7). Decisão de produto: projeto de portfólio, então ver é público e alterar exige login, com botão "Entrar como visitante" (conta `SOLICITANTE`). Detalhes na seção Segurança.
 7. ✅ **Atendimento técnico (US03, PR #8, mergeado):** endpoints, `AtendimentoService` e `ApiExceptionHandler`; detalhes na seção Atendimento técnico.
-7b. 🚧 **Histórico e filtros (US05, em andamento):** detalhes na seção Histórico e filtros.
+7b. ✅ **Histórico e filtros (US05, PR #9, mergeado):** detalhes na seção Histórico e filtros.
 7c. **DTOs nas respostas:** esconder e-mail do solicitante no JSON público, devolver vínculos completos no `POST /chamados`.
-8. **Frontend com boas práticas de UI/UX:** primeiro extrair CSS e JS do `dashboard.html` para `static/css` e `static/js`; depois menu fixo, feedback de sucesso e erro, validação de formulários, estados vazios e de carregamento, etiquetas de status e prioridade com cor mais texto, filtros, responsividade, acessibilidade (contraste, foco, `label`), CSS único com variáveis. Medir com Lighthouse.
+8. **Frontend com boas práticas de UI/UX**, em dois PRs. 8a 🚧 (em andamento): CSS e JS extraídos para `static/css/dashboard.css` e `static/js/dashboard.js` sem mudança (HTML renderizado comparado antes e depois: idêntico). 8b: telas de atendimento técnico, histórico e filtros (atendimento, histórico e filtros só existem na API); esconder formulários sem permissão; menu fixo, feedback de sucesso e erro, validação de formulários, estados vazios e de carregamento, etiquetas de status e prioridade com cor mais texto, filtros, responsividade, acessibilidade (contraste, foco, `label`), CSS único com variáveis. Medir com Lighthouse.
 9. **Banco persistente (PostgreSQL)** com Flyway (no lugar de `ddl-auto=update`) e perfis `dev` (H2) e `prod` (Postgres). Atenção: o Postgres gratuito do Render expira (cerca de 30 dias); avaliar Neon ou Supabase.
 
 Extras menores, sem ordem: Dependabot, OpenAPI/Swagger, `@Valid` nos chamados.
