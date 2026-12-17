@@ -17,11 +17,11 @@ public class HistoricoChamado {
     private Chamado chamado;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 20)
     private StatusChamado statusAnterior;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 20)
     private StatusChamado statusNovo;
 
     @Column(nullable = false)
