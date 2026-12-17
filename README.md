@@ -199,6 +199,8 @@ O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) roda no GitHub
 
 Os relatórios de testes, a cobertura e o JAR ficam disponíveis como artefatos de cada execução, e o resumo da cobertura aparece na página do workflow.
 
+O **Dependabot** ([`.github/dependabot.yml`](.github/dependabot.yml)) abre, toda segunda-feira, PRs para atualizar as dependências do Maven, as actions da CI e as imagens do `Dockerfile`. Os pacotes do Neon são atualizados uma vez por mês. As atualizações relacionadas vêm agrupadas (por exemplo, tudo do Spring Boot num único PR). As versões principais (*major*) ficam de fora, porque exigem migração planejada. Cada PR passa pela CI, e o merge é manual.
+
 A aplicação está publicada em **https://sistema-de-chamado-pedro.onrender.com**. O Render constrói a imagem pelo `Dockerfile`. No plano gratuito o serviço dorme depois de alguns minutos sem acesso, então o primeiro acesso pode levar cerca de um minuto.
 
 O `Jenkinsfile` é o pipeline usado na entrega da NP2, no ambiente do grupo, e foi mantido como registro.

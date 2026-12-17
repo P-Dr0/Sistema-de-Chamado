@@ -1,0 +1,83 @@
+# Dependabot: abre PRs semanais para manter as dependências atualizadas.
+# Cada PR passa pela CI (.github/workflows/ci.yml) antes do merge, que é manual.
+#
+# - Atualizações relacionadas vêm agrupadas num único PR, para reduzir o ruído.
+# - Saltos de versão principal (major) ficam de fora: exigem migração planejada
+#   (ex.: Spring Boot 5, Java 25) e são tratados à mão.
+# - As mensagens seguem os commits convencionais do projeto (build/ci).
+version: 2
+
+updates:
+  # Dependências e plugins do pom.xml (Spring Boot, Flyway, JaCoCo, PostgreSQL...)
+  - package-ecosystem: "maven"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "America/Sao_Paulo"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "build"
+      include: "scope"
+    groups:
+      # O parent do Spring Boot gerencia a maioria das versões: um PR só
+      spring-boot:
+        patterns:
+          - "org.springframework.boot:*"
+      testes:
+        patterns:
+          - "io.zonky.test*"
+          - "org.jacoco:*"
+      demais:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  # Actions usadas na CI (checkout, setup-java, upload-artifact)
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "America/Sao_Paulo"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    groups:
+      actions:
+        patterns:
+          - "*"
+
+  # Imagens base do Dockerfile (Maven e Temurin). O Java fica no 21 (major ignorado).
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "America/Sao_Paulo"
+    commit-message:
+      prefix: "build"
+      include: "scope"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  # Pacotes do Neon usados pelo CLI (neon.ts); não fazem parte da aplicação Java
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+      timezone: "America/Sao_Paulo"
+    commit-message:
+      prefix: "build"
+      include: "scope"
+    groups:
+      neon:
+        patterns:
+          - "@neon/*"
