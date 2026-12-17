@@ -19,7 +19,7 @@
                 <strong>Nenhum usuário cadastrado</strong>
             </div>
 
-            <div class="tabela-rolavel" th:unless="${#lists.isEmpty(usuarios)}">
+            <div class="tabela-rolavel" tabindex="0" role="region" aria-label="Usuários cadastrados (role para os lados no celular)" th:unless="${#lists.isEmpty(usuarios)}">
                 <table class="tabela">
                     <caption class="sr-only">Usuários cadastrados</caption>
                     <thead>

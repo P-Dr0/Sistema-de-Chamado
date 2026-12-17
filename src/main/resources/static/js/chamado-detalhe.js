@@ -25,6 +25,21 @@
     const PROXIMO = { ABERTO: "EM_ANDAMENTO", EM_ANDAMENTO: "RESOLVIDO", RESOLVIDO: "FECHADO" };
     const ACAO = { EM_ANDAMENTO: "Iniciar atendimento", RESOLVIDO: "Marcar como resolvido", FECHADO: "Fechar chamado" };
     let tecnicos = null;
+    let carregouUmaVez = false;
+
+    /** Primeira carga falhou (chamado inexistente, sem conexão): nada de "Carregando…" eterno. */
+    function mostrarFalha(erro) {
+        const naoExiste = /não encontrado/i.test(erro.message);
+        elementos.titulo.textContent = naoExiste ? "Chamado não encontrado" : "Não foi possível carregar o chamado";
+        elementos.descricao.textContent = naoExiste
+            ? "Confira o número ou volte para a lista de chamados."
+            : "Tente recarregar a página em instantes.";
+        elementos.descricao.classList.remove("carregando");
+        elementos.historico.replaceChildren();
+        elementos.detalhes.replaceChildren();
+        elementos.acoes.replaceChildren(
+            criar("a", { classe: "botao botao-secundario largura-total", href: "/chamados", texto: "Ver todos os chamados" }));
+    }
 
     function item(rotuloItem, valor) {
         return criar("div", {}, [
@@ -63,7 +78,8 @@
             criar("li", {}, [
                 criar("div", { classe: "evento" }, [
                     etiqueta(evento.statusAnterior),
-                    criar("span", { texto: "→", "aria-label": "para" }),
+                    criar("span", { "aria-hidden": "true", texto: "→" }),
+                    criar("span", { classe: "sr-only", texto: "para" }),
                     etiqueta(evento.statusNovo)
                 ]),
                 criar("p", {
@@ -131,7 +147,7 @@
         return criar("div", { classe: "campo" }, [
             criar("label", { for: "selectTecnico", texto: "Técnico responsável" }),
             select,
-            criar("div", { style: "margin-top:8px" }, [botao])
+            botao
         ]);
     }
 
@@ -173,7 +189,10 @@
             await mostrarAcoes(chamado);
         } catch (erro) {
             avisar(aviso, erro.message, "erro");
+            if (!carregouUmaVez) mostrarFalha(erro);
+            return;
         }
+        carregouUmaVez = true;
     }
 
     if (new URLSearchParams(location.search).has("criado")) {
