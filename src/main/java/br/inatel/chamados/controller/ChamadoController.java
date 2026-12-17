@@ -1,5 +1,6 @@
 package br.inatel.chamados.controller;
 
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -49,7 +50,7 @@ public class ChamadoController {
     @SecurityRequirement(name = OpenApiConfig.SESSAO)
     @SecurityRequirement(name = OpenApiConfig.CSRF)
     @PostMapping
-    public ResponseEntity<ChamadoResponse> abrir(@RequestBody AbrirChamadoRequest pedido,
+    public ResponseEntity<ChamadoResponse> abrir(@Valid @RequestBody AbrirChamadoRequest pedido,
                                                  @AuthenticationPrincipal UsuarioAutenticado usuario) {
         Long solicitanteId = usuario == null ? null : usuario.getId();
         ChamadoResponse criado = ChamadoResponse.de(aberturaService.abrir(pedido, solicitanteId));

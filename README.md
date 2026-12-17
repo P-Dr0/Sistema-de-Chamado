@@ -120,6 +120,8 @@ Na API, quem não está logado recebe `401`; nas páginas, é redirecionado para
 
 A API REST fica em `/api`; as páginas usam os mesmos endpoints com `fetch`.
 
+Os dados enviados à API são validados (Bean Validation): um corpo inválido recebe **400** com a mensagem em texto, por exemplo `Título é obrigatório; Prioridade é obrigatória` ou `Valor inválido para o campo prioridade: URGENTE (aceitos: BAIXA, MEDIA, ALTA)`.
+
 A documentação interativa (OpenAPI/Swagger) fica em **`/swagger-ui.html`** ([versão publicada](https://sistema-de-chamado-pedro.onrender.com/swagger-ui.html)), e a especificação, em `/v3/api-docs`. As consultas podem ser testadas direto no Swagger. Para testar escritas:
 
 1. entre em `/usuarios/login` na mesma aba (o botão "Entrar como visitante" serve para abrir chamados);
@@ -158,12 +160,12 @@ As respostas de chamados usam DTOs: solicitante e técnico aparecem só com id e
 ./mvnw test
 ```
 
-São **257 testes**:
+São **285 testes**:
 
 - **unitários** (JUnit 5 e Mockito), que testam services, models e controllers isoladamente;
-- **de integração** (`src/test/java/.../integracao`), que sobem a aplicação com `@SpringBootTest` e fazem requisições HTTP simuladas com `MockMvc` contra o H2 em memória. O `PostgresIntegracaoTest` roda as migrações e o fluxo de atendimento num **PostgreSQL de verdade**, usando um binário embutido (sem Docker). Eles cobrem a API de chamados, locais e equipamentos, o login (inclusive o de visitante), a matriz de acesso, o CSRF, o fluxo de atendimento técnico, o histórico, os filtros e o acesso e o conteúdo de cada página por perfil. Cada teste roda em uma transação desfeita ao final.
+- **de integração** (`src/test/java/.../integracao`), que sobem a aplicação com `@SpringBootTest` e fazem requisições HTTP simuladas com `MockMvc` contra o H2 em memória. O `PostgresIntegracaoTest` roda as migrações e o fluxo de atendimento num **PostgreSQL de verdade**, usando um binário embutido (sem Docker). Eles cobrem a API de chamados, locais e equipamentos, o login (inclusive o de visitante), a matriz de acesso, o CSRF, o fluxo de atendimento técnico, o histórico, os filtros, a validação dos dados enviados, a documentação OpenAPI e o acesso e o conteúdo de cada página por perfil. Cada teste roda em uma transação desfeita ao final.
 
-Cobertura atual: cerca de 96% das linhas e 84% dos branches. O JavaScript das páginas não tem testes automatizados.
+Cobertura atual: cerca de 97% das linhas e 82% dos branches. O JavaScript das páginas não tem testes automatizados.
 
 O relatório de cobertura do JaCoCo fica em `target/site/jacoco/index.html` depois de:
 

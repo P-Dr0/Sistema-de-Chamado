@@ -1,5 +1,10 @@
 package br.inatel.chamados.dto;
 
-/** Corpo de PATCH /chamados/{id}/tecnico. */
-public record AtribuirTecnicoRequest(Long tecnicoId) {
+import jakarta.validation.constraints.NotNull;
+
+/** Corpo de PATCH /api/chamados/{id}/tecnico. */
+public record AtribuirTecnicoRequest(
+        @NotNull(message = "Técnico é obrigatório")
+        Long tecnicoId
+) {
 }
