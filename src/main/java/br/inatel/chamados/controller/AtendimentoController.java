@@ -3,7 +3,7 @@ package br.inatel.chamados.controller;
 import br.inatel.chamados.config.UsuarioAutenticado;
 import br.inatel.chamados.dto.AtribuirTecnicoRequest;
 import br.inatel.chamados.dto.AtualizarStatusRequest;
-import br.inatel.chamados.model.Chamado;
+import br.inatel.chamados.dto.ChamadoResponse;
 import br.inatel.chamados.service.AtendimentoService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,19 +27,19 @@ public class AtendimentoController {
     }
 
     @GetMapping("/atribuidos")
-    public List<Chamado> listarAtribuidos(@AuthenticationPrincipal UsuarioAutenticado usuario) {
-        return atendimentoService.listarAtribuidos(usuario.getId());
+    public List<ChamadoResponse> listarAtribuidos(@AuthenticationPrincipal UsuarioAutenticado usuario) {
+        return ChamadoResponse.de(atendimentoService.listarAtribuidos(usuario.getId()));
     }
 
     @PatchMapping("/{id}/tecnico")
-    public Chamado atribuirTecnico(@PathVariable Long id, @RequestBody AtribuirTecnicoRequest corpo) {
-        return atendimentoService.atribuirTecnico(id, corpo.tecnicoId());
+    public ChamadoResponse atribuirTecnico(@PathVariable Long id, @RequestBody AtribuirTecnicoRequest corpo) {
+        return ChamadoResponse.de(atendimentoService.atribuirTecnico(id, corpo.tecnicoId()));
     }
 
     @PatchMapping("/{id}/status")
-    public Chamado atualizarStatus(@PathVariable Long id,
+    public ChamadoResponse atualizarStatus(@PathVariable Long id,
                                    @RequestBody AtualizarStatusRequest corpo,
                                    @AuthenticationPrincipal UsuarioAutenticado usuario) {
-        return atendimentoService.atualizarStatus(id, corpo.status(), usuario.getId());
+        return ChamadoResponse.de(atendimentoService.atualizarStatus(id, corpo.status(), usuario.getId()));
     }
 }

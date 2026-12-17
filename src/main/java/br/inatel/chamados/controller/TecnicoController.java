@@ -1,6 +1,6 @@
 package br.inatel.chamados.controller;
 
-import br.inatel.chamados.dto.TecnicoResponse;
+import br.inatel.chamados.dto.UsuarioResumo;
 import br.inatel.chamados.service.UsuarioService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -18,7 +18,7 @@ public class TecnicoController {
     }
 
     @GetMapping("/api/tecnicos")
-    public List<TecnicoResponse> listar() {
-        return usuarioService.listarTecnicos().stream().map(TecnicoResponse::de).toList();
+    public List<UsuarioResumo> listar() {
+        return usuarioService.listarTecnicos().stream().map(UsuarioResumo::de).toList();
     }
 }
