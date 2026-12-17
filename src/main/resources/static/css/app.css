@@ -52,6 +52,11 @@ a {
     outline-offset: 2px;
 }
 
+/* o atributo hidden vence classes com display (ex.: .grade-2 { display: grid }) */
+[hidden] {
+    display: none !important;
+}
+
 .sr-only {
     position: absolute;
     width: 1px;

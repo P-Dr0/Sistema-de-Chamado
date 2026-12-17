@@ -38,7 +38,7 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(acesso -> acesso
                         // arquivos estáticos, login e página de erro
-                        .requestMatchers("/usuarios/login", "/css/**", "/js/**", "/img/**", "/favicon.ico", "/error")
+                        .requestMatchers("/usuarios/login", "/css/**", "/js/**", "/img/**", "/favicon.ico", "/robots.txt", "/llms.txt", "/error")
                         .permitAll()
 
                         // documentação da API (OpenAPI e Swagger UI) e token CSRF

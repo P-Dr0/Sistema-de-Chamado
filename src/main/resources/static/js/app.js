@@ -1,8 +1,9 @@
 /*
  * Utilidades comuns a todas as páginas (window.App).
  *
- * Carregado no <head> sem defer: só define funções; o que mexe no DOM
- * espera o DOMContentLoaded. Os scripts de cada página vêm no fim do <body>.
+ * Carregado no <head> com defer (não bloqueia a renderização). Os scripts de cada
+ * página também usam defer, e o navegador os executa na ordem do documento:
+ * este primeiro, então window.App já existe quando eles rodam.
  *
  * Todo texto vindo da API entra na página por textContent, nunca innerHTML.
  */

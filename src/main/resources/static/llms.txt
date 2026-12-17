@@ -1,0 +1,17 @@
+# Sistema de Chamados de Manutenção
+
+> Aplicação web para abrir, acompanhar e atender chamados de manutenção de equipamentos e locais. Projeto de portfólio (Java 21, Spring Boot 4, PostgreSQL), feito a partir de um trabalho em grupo da disciplina C14 do Inatel.
+
+Consultar é público; abrir e atender chamados exige login (há uma conta de visitante na tela de login).
+
+## Páginas
+
+- [Início](/): resumo dos chamados por status e prioridade
+- [Chamados](/chamados): lista com filtros por status e prioridade; cada chamado tem detalhe e histórico
+- [Locais](/locais) e [Equipamentos](/equipamentos): cadastros de apoio
+
+## API
+
+- [Documentação OpenAPI (Swagger UI)](/swagger-ui.html)
+- [Especificação OpenAPI em JSON](/v3/api-docs)
+- Consultas públicas: `GET /api/chamados`, `GET /api/chamados/{id}`, `GET /api/chamados/{id}/historico`, `GET /api/locais`, `GET /api/equipamentos`

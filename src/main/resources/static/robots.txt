@@ -1,0 +1,6 @@
+# Projeto de portfólio: as páginas de consulta são públicas.
+User-agent: *
+Allow: /
+Allow: /usuarios/login
+Disallow: /usuarios/
+Disallow: /api/
