@@ -23,6 +23,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AberturaChamadoService {
 
+    /** Mesmos limites das colunas na migração V1. */
+    static final int TAMANHO_MAXIMO_TITULO = 255;
+    static final int TAMANHO_MAXIMO_DESCRICAO = 1000;
+
     private final ChamadoService chamadoService;
     private final UsuarioRepository usuarioRepository;
     private final LocalRepository localRepository;
@@ -46,6 +50,8 @@ public class AberturaChamadoService {
         if (pedido.prioridade() == null) {
             throw new IllegalArgumentException("Prioridade é obrigatória");
         }
+        validarTamanho(pedido.titulo(), TAMANHO_MAXIMO_TITULO, "Título");
+        validarTamanho(pedido.descricao(), TAMANHO_MAXIMO_DESCRICAO, "Descrição");
 
         Chamado chamado = new Chamado(pedido.titulo(), pedido.descricao(), pedido.prioridade());
 
@@ -73,5 +79,11 @@ public class AberturaChamadoService {
         chamado.setLocal(local);
 
         return chamadoService.abrirChamado(chamado);
+    }
+
+    private static void validarTamanho(String texto, int maximo, String campo) {
+        if (texto != null && texto.trim().length() > maximo) {
+            throw new IllegalArgumentException(campo + " deve ter no máximo " + maximo + " caracteres");
+        }
     }
 }

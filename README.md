@@ -42,9 +42,9 @@ A documentação da entrega (backlog, requisitos, refactorings, uso de IA) está
 
 ## Tecnologias
 
-Java 21, Spring Boot 4 (Spring MVC, Spring Data JPA, Spring Security, Bean Validation), Thymeleaf, JavaScript (`fetch`), H2 em memória, BCrypt, Maven (com wrapper), JUnit 5, Mockito, JaCoCo, Docker, GitHub Actions e Render.
+Java 21, Spring Boot 4 (Spring MVC, Spring Data JPA, Spring Security, Bean Validation), Thymeleaf, JavaScript (`fetch`), PostgreSQL com Flyway (H2 no desenvolvimento), BCrypt, Maven (com wrapper), JUnit 5, Mockito, JaCoCo, Docker, GitHub Actions e Render.
 
-O banco é **H2 em memória**: os dados se perdem a cada reinício. O driver do PostgreSQL está no `pom.xml`, mas ainda não é usado.
+Em produção, o banco é **PostgreSQL** (perfil `prod`). Ao rodar localmente sem configuração, a aplicação usa **H2 em memória**, em modo de compatibilidade com o PostgreSQL, e os dados se perdem a cada reinício. Nos dois casos, o esquema é criado pelas migrações do **Flyway** (`src/main/resources/db/migration`). O Hibernate só confere se as entidades batem com as tabelas (`ddl-auto=validate`) e impede a inicialização se não baterem.
 
 ---
 
@@ -79,7 +79,13 @@ As demais páginas (novo chamado, meus atendimentos, locais, equipamentos, usuá
 | `DEMO_EMAIL` | `visitante@chamados.com` | E-mail da conta de demonstração |
 | `DEMO_PASSWORD` | `visitante` | Senha da conta de demonstração (pública por definição) |
 | `H2_CONSOLE_ENABLED` | `false` | Habilita o console do H2 (use só localmente) |
+| `SPRING_PROFILES_ACTIVE` | *(nenhum)* | `prod` para usar o PostgreSQL |
+| `DATABASE_URL` | *(obrigatória no `prod`)* | URL JDBC, por exemplo `jdbc:postgresql://servidor/chamados?sslmode=require` |
+| `DATABASE_USERNAME` / `DATABASE_PASSWORD` | *(obrigatórias no `prod`)* | Usuário e senha do banco |
+| `DATABASE_POOL_SIZE` | `5` | Conexões simultâneas com o banco |
 | `PORT` | `8080` | Porta HTTP |
+
+No perfil `prod`, as contas de administrador e de visitante são criadas só na primeira inicialização. Depois disso, mudar `ADMIN_PASSWORD` não altera a senha de quem já existe.
 
 ### Com Docker
 
@@ -145,10 +151,10 @@ As respostas de chamados usam DTOs: solicitante e técnico aparecem só com id e
 ./mvnw test
 ```
 
-São **250 testes**:
+São **257 testes**:
 
 - **unitários** (JUnit 5 e Mockito), que testam services, models e controllers isoladamente;
-- **de integração** (`src/test/java/.../integracao`), que sobem a aplicação com `@SpringBootTest` e fazem requisições HTTP simuladas com `MockMvc` contra o H2 em memória. Eles cobrem a API de chamados, locais e equipamentos, o login (inclusive o de visitante), a matriz de acesso, o CSRF, o fluxo de atendimento técnico, o histórico, os filtros e o acesso e o conteúdo de cada página por perfil. Cada teste roda em uma transação desfeita ao final.
+- **de integração** (`src/test/java/.../integracao`), que sobem a aplicação com `@SpringBootTest` e fazem requisições HTTP simuladas com `MockMvc` contra o H2 em memória. O `PostgresIntegracaoTest` roda as migrações e o fluxo de atendimento num **PostgreSQL de verdade**, usando um binário embutido (sem Docker). Eles cobrem a API de chamados, locais e equipamentos, o login (inclusive o de visitante), a matriz de acesso, o CSRF, o fluxo de atendimento técnico, o histórico, os filtros e o acesso e o conteúdo de cada página por perfil. Cada teste roda em uma transação desfeita ao final.
 
 Cobertura atual: cerca de 96% das linhas e 84% dos branches. O JavaScript das páginas não tem testes automatizados.
 
@@ -170,9 +176,11 @@ src/main/java/br/inatel/chamados/
 ├── repository/   # interfaces JpaRepository
 └── service/      # regras de negócio
 src/main/resources/
+├── db/migration/ # migrações do Flyway (V1__esquema_inicial.sql)
 ├── templates/    # fragments/layout.html (head e menu lateral) e uma página por tela
 ├── static/       # css/app.css e js/ (app.js comum e um script por página)
-└── application.properties
+├── application.properties       # padrão: H2 em memória
+└── application-prod.properties  # perfil prod: PostgreSQL
 ```
 
 A arquitetura é em camadas: `controller → service → repository → banco`.
@@ -205,7 +213,7 @@ O backlog foi organizado no Jira em User Stories com critérios de aceite, uma p
 
 ## Limitações conhecidas
 
-- Dados em memória (H2), perdidos a cada reinício.
+- A conta de visitante é pública: em produção, os chamados criados por ela ficam guardados.
 - Locais e equipamentos ainda são devolvidos como entidades JPA (sem dados pessoais).
 
 ---
@@ -213,4 +221,3 @@ O backlog foi organizado no Jira em User Stories com critérios de aceite, uma p
 ## Próximos passos
 
 1. Medir acessibilidade e desempenho com Lighthouse e testar o JavaScript das páginas.
-2. Banco persistente (PostgreSQL) com migrações.

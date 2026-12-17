@@ -155,4 +155,22 @@ class AberturaChamadoServiceTest {
                 new AbrirChamadoRequest("Projetor", "Sem imagem", null, null, null), null));
         verifyNoInteractions(chamadoService);
     }
+
+    @Test
+    void recusaTextosMaioresQueAsColunas() {
+        IllegalArgumentException erro = assertThrows(IllegalArgumentException.class, () -> service.abrir(
+                new AbrirChamadoRequest("Projetor", "x".repeat(1001), Prioridade.ALTA, null, null), null));
+        assertEquals("Descrição deve ter no máximo 1000 caracteres", erro.getMessage());
+        assertThrows(IllegalArgumentException.class, () -> service.abrir(
+                new AbrirChamadoRequest("x".repeat(256), "Sem imagem", Prioridade.ALTA, null, null), null));
+        verifyNoInteractions(chamadoService);
+    }
+
+    @Test
+    void aceitaTextosNoLimite() {
+        Chamado chamado = abertoComSucesso(
+                new AbrirChamadoRequest("x".repeat(255), "x".repeat(1000), Prioridade.ALTA, null, null), null);
+
+        assertEquals(1000, chamado.getDescricao().length());
+    }
 }
