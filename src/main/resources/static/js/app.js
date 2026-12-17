@@ -103,23 +103,43 @@ window.App = (() => {
         ]);
     }
 
-    /* Menu lateral no celular */
+    /*
+     * Menu lateral no celular. Fechado, o CSS o tira do Tab (visibility: hidden).
+     * Ao abrir, o foco vai para o primeiro link; ao fechar (Esc ou toque fora), volta ao botão.
+     */
     document.addEventListener("DOMContentLoaded", () => {
         const botao = document.getElementById("abrirMenu");
         const fundo = document.getElementById("fundoMenu");
-        if (!botao) return;
+        const menu = document.getElementById("menuLateral");
+        if (!botao || !fundo || !menu) return;
 
-        const alternar = aberto => {
-            document.body.classList.toggle("menu-aberto", aberto);
-            botao.setAttribute("aria-expanded", String(aberto));
-            fundo.hidden = !aberto;
+        const aberto = () => document.body.classList.contains("menu-aberto");
+        const alternar = abrir => {
+            document.body.classList.toggle("menu-aberto", abrir);
+            botao.setAttribute("aria-expanded", String(abrir));
+            fundo.hidden = !abrir;
+            if (abrir) menu.querySelector("a, button")?.focus();
+            else botao.focus();
         };
-        botao.addEventListener("click", () => alternar(!document.body.classList.contains("menu-aberto")));
+        botao.addEventListener("click", () => alternar(!aberto()));
         fundo.addEventListener("click", () => alternar(false));
         document.addEventListener("keydown", evento => {
-            if (evento.key === "Escape") alternar(false);
+            if (evento.key === "Escape" && aberto()) alternar(false);
         });
     });
 
-    return { usuario, rotulo, criar, etiqueta, formatarData, api, avisar, linhaEstado };
+    /** Contador "N/máximo" para campos com maxlength (ex.: descrição do chamado). */
+    function contarCaracteres(campo, saida) {
+        const maximo = Number(campo.getAttribute("maxlength"));
+        const atualizar = () => {
+            const usados = campo.value.length;
+            saida.textContent = `${usados}/${maximo}`;
+            saida.classList.toggle("contador-limite", usados >= maximo);
+        };
+        campo.addEventListener("input", atualizar);
+        atualizar();
+        return atualizar;
+    }
+
+    return { usuario, rotulo, criar, etiqueta, formatarData, api, avisar, linhaEstado, contarCaracteres };
 })();

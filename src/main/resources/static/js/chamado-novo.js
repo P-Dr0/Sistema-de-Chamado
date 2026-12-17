@@ -5,7 +5,7 @@
  */
 (() => {
     "use strict";
-    const { api, avisar } = App;
+    const { api, avisar, contarCaracteres } = App;
 
     const form = document.getElementById("formNovoChamado");
     const aviso = document.getElementById("avisoNovo");
@@ -81,6 +81,7 @@
     ["titulo", "descricao"].forEach(nome =>
         form[nome].addEventListener("input", () => erroCampo(form[nome], "")));
     selectLocal.addEventListener("change", atualizarEquipamentos);
+    contarCaracteres(form.descricao, document.getElementById("contadorDescricao"));
 
     carregarVinculos();
 })();

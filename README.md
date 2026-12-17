@@ -160,7 +160,7 @@ As respostas de chamados usam DTOs: solicitante e técnico aparecem só com id e
 ./mvnw test
 ```
 
-São **285 testes**:
+São **291 testes**:
 
 - **unitários** (JUnit 5 e Mockito), que testam services, models e controllers isoladamente;
 - **de integração** (`src/test/java/.../integracao`), que sobem a aplicação com `@SpringBootTest` e fazem requisições HTTP simuladas com `MockMvc` contra o H2 em memória. O `PostgresIntegracaoTest` roda as migrações e o fluxo de atendimento num **PostgreSQL de verdade**, usando um binário embutido (sem Docker). Eles cobrem a API de chamados, locais e equipamentos, o login (inclusive o de visitante), a matriz de acesso, o CSRF, o fluxo de atendimento técnico, o histórico, os filtros, a validação dos dados enviados, a documentação OpenAPI e o acesso e o conteúdo de cada página por perfil. Cada teste roda em uma transação desfeita ao final.

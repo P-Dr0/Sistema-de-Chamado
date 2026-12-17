@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.time.LocalDateTime;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -47,7 +48,8 @@ class PaginasIntegracaoTest extends IntegracaoTest {
             mockMvc.perform(get(pagina[0]))
                     .andExpect(status().isOk())
                     .andExpect(view().name(pagina[1]))
-                    .andExpect(content().string(containsString("/js/" + pagina[1] + ".js")));
+                    // URL com o hash do conteúdo: /js/chamados-<md5>.js
+                    .andExpect(content().string(matchesPattern("(?s).*/js/" + pagina[1] + "-[0-9a-f]{32}\\.js.*")));
         }
     }
 

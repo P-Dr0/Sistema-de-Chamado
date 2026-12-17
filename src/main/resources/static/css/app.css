@@ -5,10 +5,11 @@
 :root {
     --fundo: #f1f5f9;
     --superficie: #ffffff;
-    --borda: #e2e8f0;
+    --borda: #e2e8f0;          /* divisórias (decorativas) */
+    --borda-campo: #7c8aa0;    /* contorno de campos: ≥ 3:1 no branco (WCAG 1.4.11) */
     --texto: #0f172a;
     --texto-suave: #475569;
-    --texto-fraco: #64748b;
+    --texto-fraco: #56657a;   /* ≥ 4,5:1 no branco, no fundo e no quadro */
     --primaria: #2563eb;
     --primaria-escura: #1d4ed8;
     --primaria-clara: #eff6ff;
@@ -517,7 +518,7 @@ a {
 .entrada {
     width: 100%;
     padding: 10px 12px;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--borda-campo);
     border-radius: 8px;
     font: inherit;
     color: var(--texto);
@@ -531,8 +532,14 @@ textarea.entrada {
 
 .entrada:focus {
     border-color: var(--primaria);
-    outline: 3px solid rgba(37, 99, 235, 0.2);
-    outline-offset: 0;
+    outline: 2px solid var(--primaria);
+    outline-offset: 1px;
+}
+
+.entrada:disabled {
+    background: var(--fundo);
+    color: var(--texto-fraco);
+    cursor: not-allowed;
 }
 
 .entrada[aria-invalid="true"] {
@@ -544,6 +551,16 @@ textarea.entrada {
     margin-top: 4px;
     font-size: 13px;
     color: var(--texto-fraco);
+}
+
+.contador {
+    float: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.contador-limite {
+    color: var(--perigo);
+    font-weight: 600;
 }
 
 .erro-campo {
@@ -572,7 +589,7 @@ textarea.entrada {
 .opcoes-prioridade span {
     display: inline-block;
     padding: 8px 18px;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--borda-campo);
     border-radius: 99px;
     cursor: pointer;
 }
@@ -627,6 +644,11 @@ textarea.entrada {
 
 .tabela-rolavel {
     overflow-x: auto;
+}
+
+.tabela-rolavel:focus-visible {
+    outline-offset: 4px;
+    border-radius: 4px;
 }
 
 .tabela {
@@ -766,6 +788,14 @@ textarea.entrada {
 .acoes {
     display: grid;
     gap: 12px;
+}
+
+.acoes .campo {
+    margin-bottom: 0;
+}
+
+.acoes .campo .botao {
+    margin-top: 8px;
 }
 
 .acoes-dica {
@@ -976,13 +1006,21 @@ textarea.entrada {
         cursor: pointer;
     }
 
+    /* fechado: fora da tela e fora do Tab/leitor de tela (visibility) */
     .menu-lateral {
         transform: translateX(-100%);
-        transition: transform 0.2s;
+        visibility: hidden;
+        transition: transform 0.2s, visibility 0s linear 0.2s;
     }
 
     .menu-aberto .menu-lateral {
         transform: none;
+        visibility: visible;
+        transition: transform 0.2s;
+    }
+
+    .menu-aberto {
+        overflow: hidden;
     }
 
     .menu-fundo {
