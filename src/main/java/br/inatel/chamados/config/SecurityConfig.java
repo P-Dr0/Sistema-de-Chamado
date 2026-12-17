@@ -41,6 +41,11 @@ public class SecurityConfig {
                         .requestMatchers("/usuarios/login", "/css/**", "/js/**", "/favicon.ico", "/error")
                         .permitAll()
 
+                        // documentação da API (OpenAPI e Swagger UI) e token CSRF
+                        .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**")
+                        .permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/csrf").permitAll()
+
                         // API: regras específicas antes das consultas públicas
                         .requestMatchers(HttpMethod.GET, "/api/chamados/atribuidos").hasRole("TECNICO")
                         .requestMatchers(HttpMethod.GET, "/api/tecnicos").hasRole("ADMIN")

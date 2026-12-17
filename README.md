@@ -120,6 +120,13 @@ Na API, quem não está logado recebe `401`; nas páginas, é redirecionado para
 
 A API REST fica em `/api`; as páginas usam os mesmos endpoints com `fetch`.
 
+A documentação interativa (OpenAPI/Swagger) fica em **`/swagger-ui.html`** ([versão publicada](https://sistema-de-chamado-pedro.onrender.com/swagger-ui.html)), e a especificação, em `/v3/api-docs`. As consultas podem ser testadas direto no Swagger. Para testar escritas:
+
+1. entre em `/usuarios/login` na mesma aba (o botão "Entrar como visitante" serve para abrir chamados);
+2. chame `GET /api/csrf` e copie o `token`;
+3. clique em **Authorize** e cole o token no campo `csrf`.
+
+
 | Método | Rota | Descrição |
 |---|---|---|
 | `POST` | `/api/chamados` | Abre um chamado (`201`). Título, descrição e prioridade (`BAIXA`, `MEDIA`, `ALTA`) são obrigatórios |
