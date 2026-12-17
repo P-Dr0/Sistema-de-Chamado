@@ -80,8 +80,8 @@ As demais páginas (novo chamado, meus atendimentos, locais, equipamentos, usuá
 | `DEMO_PASSWORD` | `visitante` | Senha da conta de demonstração (pública por definição) |
 | `H2_CONSOLE_ENABLED` | `false` | Habilita o console do H2 (use só localmente) |
 | `SPRING_PROFILES_ACTIVE` | *(nenhum)* | `prod` para usar o PostgreSQL |
-| `DATABASE_URL` | *(obrigatória no `prod`)* | URL JDBC, por exemplo `jdbc:postgresql://servidor/chamados?sslmode=require` |
-| `DATABASE_USERNAME` / `DATABASE_PASSWORD` | *(obrigatórias no `prod`)* | Usuário e senha do banco |
+| `DATABASE_URL` | *(obrigatória no `prod`)* | URL do banco. Aceita a do provedor como ela vem (`postgresql://usuario:senha@servidor/banco?sslmode=require`, do Neon ou do Render) ou o formato JDBC (`jdbc:postgresql://...`) |
+| `DATABASE_USERNAME` / `DATABASE_PASSWORD` | *(vazias)* | Usuário e senha, só necessários com a URL JDBC; se informados, valem mais que os da URL |
 | `DATABASE_POOL_SIZE` | `5` | Conexões simultâneas com o banco |
 | `PORT` | `8080` | Porta HTTP |
 
