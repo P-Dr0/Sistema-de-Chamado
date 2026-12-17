@@ -131,7 +131,7 @@ A API REST fica em `/api`; as páginas usam os mesmos endpoints com `fetch`.
 
 Regras do atendimento: o técnico só altera chamados atribuídos a ele e, ao iniciar um chamado sem técnico, assume o chamado; o administrador altera qualquer chamado, mas só inicia o atendimento se houver técnico atribuído. Os erros voltam como texto: `400` (dados ou transição inválidos), `403` (chamado de outro técnico) e `404` (chamado inexistente).
 
-Os vínculos do chamado com solicitante, local e equipamento são opcionais e usam o ID de registros existentes; um ID inexistente retorna `400`. Como a escrita exige login e token CSRF, a forma mais simples de testar é pelas páginas. Exemplo do corpo de abertura de chamado:
+As respostas de chamados usam DTOs: solicitante e técnico aparecem só com id e nome (sem e-mail), e local e equipamento vêm resumidos, inclusive na resposta do `POST`. O solicitante é sempre o usuário logado (um `solicitante` no corpo é ignorado). Local e equipamento são opcionais e usam o ID de registros existentes; um ID inexistente retorna `400` com a mensagem. Se só o equipamento for informado, o chamado fica no local dele; se os dois forem informados, o equipamento precisa ser daquele local. Como a escrita exige login e token CSRF, a forma mais simples de testar é pelas páginas. Exemplo do corpo de abertura de chamado:
 
 ```json
 {"titulo": "Projetor não liga", "descricao": "Sem imagem", "prioridade": "ALTA", "local": {"id": 1}}
@@ -145,12 +145,12 @@ Os vínculos do chamado com solicitante, local e equipamento são opcionais e us
 ./mvnw test
 ```
 
-São **238 testes**:
+São **250 testes**:
 
 - **unitários** (JUnit 5 e Mockito), que testam services, models e controllers isoladamente;
 - **de integração** (`src/test/java/.../integracao`), que sobem a aplicação com `@SpringBootTest` e fazem requisições HTTP simuladas com `MockMvc` contra o H2 em memória. Eles cobrem a API de chamados, locais e equipamentos, o login (inclusive o de visitante), a matriz de acesso, o CSRF, o fluxo de atendimento técnico, o histórico, os filtros e o acesso e o conteúdo de cada página por perfil. Cada teste roda em uma transação desfeita ao final.
 
-Cobertura atual: cerca de 96% das linhas e 82% dos branches. O JavaScript das páginas não tem testes automatizados.
+Cobertura atual: cerca de 96% das linhas e 84% dos branches. O JavaScript das páginas não tem testes automatizados.
 
 O relatório de cobertura do JaCoCo fica em `target/site/jacoco/index.html` depois de:
 
@@ -206,13 +206,11 @@ O backlog foi organizado no Jira em User Stories com critérios de aceite, uma p
 ## Limitações conhecidas
 
 - Dados em memória (H2), perdidos a cada reinício.
-- O `GET /chamados` público mostra nome e e-mail do solicitante (dados de demonstração; DTOs vão resolver).
-- O JSON dos chamados devolve as entidades JPA diretamente (sem DTOs).
+- Locais e equipamentos ainda são devolvidos como entidades JPA (sem dados pessoais).
 
 ---
 
 ## Próximos passos
 
-1. DTOs nas respostas da API.
-2. Medir acessibilidade e desempenho com Lighthouse e testar o JavaScript das páginas.
-3. Banco persistente (PostgreSQL) com migrações.
+1. Medir acessibilidade e desempenho com Lighthouse e testar o JavaScript das páginas.
+2. Banco persistente (PostgreSQL) com migrações.

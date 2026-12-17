@@ -5,7 +5,7 @@
  */
 (() => {
     "use strict";
-    const { api, avisar, usuario } = App;
+    const { api, avisar } = App;
 
     const form = document.getElementById("formNovoChamado");
     const aviso = document.getElementById("avisoNovo");
@@ -65,7 +65,6 @@
         };
         if (selectLocal.value) chamado.local = { id: Number(selectLocal.value) };
         if (selectEquipamento.value) chamado.equipamento = { id: Number(selectEquipamento.value) };
-        if (usuario.id) chamado.solicitante = { id: usuario.id };
 
         botao.disabled = true;
         botao.textContent = "Enviando…";
