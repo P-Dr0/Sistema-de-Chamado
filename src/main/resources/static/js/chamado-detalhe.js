@@ -19,8 +19,15 @@
         descricao: document.getElementById("descricao"),
         detalhes: document.getElementById("detalhes"),
         acoes: document.getElementById("acoes"),
-        historico: document.getElementById("historico")
+        historico: document.getElementById("historico"),
+        carregando: document.getElementById("carregandoDetalhe"),
+        grade: document.getElementById("gradeDetalhe")
     };
+
+    function revelar() {
+        elementos.carregando.hidden = true;
+        elementos.grade.hidden = false;
+    }
 
     const PROXIMO = { ABERTO: "EM_ANDAMENTO", EM_ANDAMENTO: "RESOLVIDO", RESOLVIDO: "FECHADO" };
     const ACAO = { EM_ANDAMENTO: "Iniciar atendimento", RESOLVIDO: "Marcar como resolvido", FECHADO: "Fechar chamado" };
@@ -39,6 +46,7 @@
         elementos.detalhes.replaceChildren();
         elementos.acoes.replaceChildren(
             criar("a", { classe: "botao botao-secundario largura-total", href: "/chamados", texto: "Ver todos os chamados" }));
+        revelar();
     }
 
     function item(rotuloItem, valor) {
@@ -187,6 +195,7 @@
             mostrarDados(chamado);
             mostrarHistorico(historico);
             await mostrarAcoes(chamado);
+            revelar();
         } catch (erro) {
             avisar(aviso, erro.message, "erro");
             if (!carregouUmaVez) mostrarFalha(erro);

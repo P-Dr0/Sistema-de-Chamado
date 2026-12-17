@@ -18,7 +18,10 @@
 
         <div id="avisoDetalhe" role="status" aria-live="polite" hidden></div>
 
-        <div class="grade-2">
+        <!-- Conteúdo aparece de uma vez quando os dados chegam: sem "pulos" de layout (CLS) -->
+        <p class="estado cartao" id="carregandoDetalhe">Carregando chamado…</p>
+
+        <div class="grade-2" id="gradeDetalhe" hidden>
             <div class="coluna">
                 <section class="cartao" aria-labelledby="tituloDescricao">
                     <h2 id="tituloDescricao" class="cartao-cabecalho">Descrição</h2>
@@ -45,6 +48,6 @@
         </div>
     </main>
 </div>
-<script th:src="@{/js/chamado-detalhe.js}"></script>
+<script th:src="@{/js/chamado-detalhe.js}" defer></script>
 </body>
 </html>

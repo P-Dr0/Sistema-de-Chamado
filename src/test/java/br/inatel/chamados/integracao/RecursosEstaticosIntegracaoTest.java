@@ -73,6 +73,23 @@ class RecursosEstaticosIntegracaoTest extends IntegracaoTest {
     }
 
     @Test
+    void robotsELlmsTxtSaoPublicosEEmTextoSimples() throws Exception {
+        mockMvc.perform(get("/robots.txt"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("text/plain"))
+                .andExpect(content().string(containsString("User-agent: *")))
+                // a tela de login pode ser indexada; o resto de /usuarios/ não
+                .andExpect(content().string(containsString("Allow: /usuarios/login")));
+        // O charset=UTF-8 vem de server.mime-mappings, aplicado pelo Tomcat (não pelo MockMvc):
+        // aqui conferimos que o arquivo está em UTF-8; o cabeçalho foi conferido com curl.
+        String llms = mockMvc.perform(get("/llms.txt"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("text/plain"))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(llms.startsWith("# Sistema de Chamados de Manutenção"));
+    }
+
+    @Test
     void tabelaRolavelPodeSerFocadaPeloTeclado() throws Exception {
         encontrar(html("/chamados"), "class=\"tabela-rolavel\" tabindex=\"0\" role=\"region\" aria-label=\"[^\"]+\"");
     }
