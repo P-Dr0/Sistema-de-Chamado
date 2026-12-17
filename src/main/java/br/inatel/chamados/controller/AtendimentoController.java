@@ -1,5 +1,6 @@
 package br.inatel.chamados.controller;
 
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -54,7 +55,7 @@ public class AtendimentoController {
     @SecurityRequirement(name = OpenApiConfig.SESSAO)
     @SecurityRequirement(name = OpenApiConfig.CSRF)
     @PatchMapping("/{id}/tecnico")
-    public ChamadoResponse atribuirTecnico(@PathVariable Long id, @RequestBody AtribuirTecnicoRequest corpo) {
+    public ChamadoResponse atribuirTecnico(@PathVariable Long id, @Valid @RequestBody AtribuirTecnicoRequest corpo) {
         return ChamadoResponse.de(atendimentoService.atribuirTecnico(id, corpo.tecnicoId()));
     }
 
@@ -69,7 +70,7 @@ public class AtendimentoController {
     @SecurityRequirement(name = OpenApiConfig.CSRF)
     @PatchMapping("/{id}/status")
     public ChamadoResponse atualizarStatus(@PathVariable Long id,
-                                   @RequestBody AtualizarStatusRequest corpo,
+                                   @Valid @RequestBody AtualizarStatusRequest corpo,
                                    @AuthenticationPrincipal UsuarioAutenticado usuario) {
         return ChamadoResponse.de(atendimentoService.atualizarStatus(id, corpo.status(), usuario.getId()));
     }
