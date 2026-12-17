@@ -67,6 +67,10 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # A tag da imagem do Maven junta duas versões (Maven e Java): o Dependabot
+      # trata 3.9-eclipse-temurin-21 → 3.10.0-eclipse-temurin-27 como minor e
+      # trocaria o Java. O Maven já é atualizado pelo wrapper (ecossistema maven).
+      - dependency-name: "maven"
 
   # Pacotes do Neon usados pelo CLI (neon.ts); não fazem parte da aplicação Java
   - package-ecosystem: "npm"

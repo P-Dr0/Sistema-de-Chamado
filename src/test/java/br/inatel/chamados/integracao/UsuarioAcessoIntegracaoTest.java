@@ -94,8 +94,15 @@ class UsuarioAcessoIntegracaoTest extends IntegracaoTest {
         MockHttpSession sessaoAnterior = new MockHttpSession();
         String idAnterior = sessaoAnterior.getId();
 
+        // O navegador informa a sessão atual pelo cookie; desde o Spring Security 7.2 a troca
+        // de ID só acontece quando a requisição traz esse ID (requestedSessionId).
         MockHttpSession sessaoNova = (MockHttpSession) mockMvc.perform(post("/usuarios/login")
                         .session(sessaoAnterior)
+                        .with(requisicao -> {
+                            requisicao.setRequestedSessionId(idAnterior);
+                            requisicao.setRequestedSessionIdFromCookie(true);
+                            return requisicao;
+                        })
                         .with(csrf())
                         .param("email", ADMIN_EMAIL)
                         .param("senha", ADMIN_SENHA))
